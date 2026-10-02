@@ -1,0 +1,4281 @@
+VBA COMPLETE SOURCE DUMP
+====================================================================================================
+Source workbook : 231S0053-M-LI-101_i (Doc register and diffusion) (1).xlsm
+VBA modules     : 33
+Extraction      : xl/vbaProject.bin / MS-OVBA decompression
+
+MODULE INDEX
+----------------------------------------------------------------------------------------------------
+01. Feuil2  | source offset=5505 | lines=108 | chars=4185
+02. ThisWorkbook  | source offset=5283 | lines=82 | chars=2645
+03. Module1  | source offset=12924 | lines=228 | chars=7470
+04. Feuil1  | source offset=47704 | lines=887 | chars=32901
+05. Feuil4  | source offset=827 | lines=9 | chars=299
+06. UserForm1  | source offset=14822 | lines=365 | chars=12343
+07. Feuil3  | source offset=827 | lines=9 | chars=299
+08. Feuil7  | source offset=827 | lines=9 | chars=299
+09. UserForm3  | source offset=959 | lines=9 | chars=342
+10. UserForm2  | source offset=4385 | lines=99 | chars=3028
+11. Feuil5  | source offset=827 | lines=9 | chars=299
+12. Feuil11  | source offset=827 | lines=9 | chars=300
+13. Feuil6  | source offset=827 | lines=9 | chars=299
+14. Feuil8  | source offset=827 | lines=9 | chars=299
+15. Feuil9  | source offset=827 | lines=9 | chars=299
+16. Feuil10  | source offset=827 | lines=9 | chars=300
+17. ModuleInsertRow  | source offset=4728 | lines=68 | chars=2467
+18. Feuil13  | source offset=827 | lines=9 | chars=300
+19. Module2  | source offset=11459 | lines=248 | chars=8501
+20. Module3  | source offset=16809 | lines=355 | chars=12978
+21. DeleteSelectedRows  | source offset=3400 | lines=73 | chars=2389
+22. VBA_DUMP  | source offset=5011 | lines=114 | chars=3412
+23. Module5  | source offset=12972 | lines=204 | chars=6791
+24. Module6  | source offset=25830 | lines=397 | chars=14417
+25. frmPick  | source offset=4720 | lines=54 | chars=1673
+26. modPickers  | source offset=9698 | lines=135 | chars=4311
+27. modDeleteUI  | source offset=1975 | lines=35 | chars=979
+28. modSheetScopedUI  | source offset=18942 | lines=318 | chars=11419
+29. Module4  | source offset=2852 | lines=48 | chars=1788
+30. modRuntime  | source offset=3744 | lines=51 | chars=1866
+31. ModuleMfc  | source offset=1114 | lines=10 | chars=265
+32. modCellClear  | source offset=3104 | lines=61 | chars=2064
+33. ModulePostSave  | source offset=1171 | lines=12 | chars=312
+
+====================================================================================================
+FULL VBA SOURCE
+====================================================================================================
+
+####################################################################################################
+# MODULE 01: Feuil2
+# Source offset in VBA stream: 5505
+####################################################################################################
+Attribute VB_Name = "Feuil2"
+Attribute VB_Base = "0{00020820-0000-0000-C000-000000000046}"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = True
+Attribute VB_TemplateDerived = False
+Attribute VB_Customizable = True
+Option Explicit
+
+'---------------------------
+' Filtres sur la ligne 2
+'---------------------------
+Private Sub Worksheet_Change(ByVal Target As Range)
+    Dim cle As String
+    On Error GoTo Fin
+    Application.ScreenUpdating = False
+
+    If Target.Row = 2 Then                    ' ligne filtres
+        If Target.Column < 6 Then             ' A:E
+            If Cells(Target.Row, Target.Column).Value = "" Then
+                Me.Range("$A$4:$A$1048576").Offset(0, Target.Column - 1) _
+                   .AutoFilter Field:=Target.Column
+            Else
+                cle = "*" & Replace(Cells(Target.Row, Target.Column).Value, " ", "*") & "*"
+                Me.Range("$A$4:$A$1048576").Offset(0, Target.Column - 1) _
+                   .AutoFilter Field:=Target.Column, Criteria1:=cle
+            End If
+        End If
+    End If
+
+Fin:
+    Application.ScreenUpdating = True
+End Sub
+
+'---------------------------------------------------------
+' Double-clic en colonne I : génère le BORDEREAU (A:F)
+'---------------------------------------------------------
+Private Sub Worksheet_BeforeDoubleClick(ByVal Target As Range, Cancel As Boolean)
+    Dim liv As Worksheet, dif As Worksheet, brd As Worksheet
+    Dim d As Object, fold As Object
+    Dim c As Range, c1 As Range
+    Dim bdd As String
+
+    On Error GoTo Fin
+    If Target.Column <> 9 Or Target.Row < 4 Then Exit Sub   ' I=9, données à partir de ligne 4
+    Cancel = True
+
+    Application.ScreenUpdating = False
+
+    Set liv = ThisWorkbook.Worksheets("LIVRABLE")
+    Set dif = Me
+    Set brd = ThisWorkbook.Worksheets("BORDEREAU")
+    Set d = CreateObject("Scripting.Dictionary")
+    Set fold = CreateObject("Scripting.Dictionary")
+
+    ' Vide la zone du bordereau
+    brd.Range("A2").Resize(100000, 6).ClearContents
+
+    ' Dictionnaires depuis LIVRABLE :
+    '   d(key = DRAWING)    -> DESIGNATION (col G -> Offset +6)
+    '   fold(key = DRAWING) -> FOLDER     (col L -> Offset +11)
+    For Each c In liv.Range("LIV_DRAW")
+        If Not d.Exists(c.Value) Then d.Add c.Value, c.Offset(0, 6).Value
+        If Not fold.Exists(c.Value) Then fold.Add c.Value, c.Offset(0, 11).Value
+    Next c
+
+    ' BDD double-cliqué
+    bdd = dif.Cells(Target.Row, Target.Column).Value
+
+    ' Alimente BORDEREAU :  ID | FOLDER | DOCUMENT | DESIGNATION | REV | ISSUE
+    For Each c In dif.Range("DIFF_DOC")
+        If c.Offset(0, 6).Value = bdd Then
+            Set c1 = brd.Cells(brd.Rows.Count, 1).End(xlUp).Offset(1, 0)
+            If c1.Row < 2 Then Set c1 = brd.Cells(2, 1)
+
+            c1.Value = c.Offset(0, -1).Value                       ' ID
+            If fold.Exists(c.Value) Then c1.Offset(0, 1).Value = fold.Item(c.Value)  ' FOLDER
+            c1.Offset(0, 2).Value = c.Value                        ' DOCUMENT
+            If d.Exists(c.Value) Then c1.Offset(0, 3).Value = d.Item(c.Value)        ' DESIGNATION
+            c1.Offset(0, 4).Value = c.Offset(0, 1).Value           ' REV
+            c1.Offset(0, 5).Value = c.Offset(0, 5).Value           ' ISSUE
+        End If
+    Next c
+
+    ' En-têtes de page — on qualifie GetProper
+    With brd.PageSetup
+        .CenterHeader = "&""Garamond,Gras""&16" & Chr(10) & _
+                        "BORDEREAU DE DIFFUSION" & Chr(10) & _
+                        Module1.GetProper("PROJECT NUMBER") & " - " & Module1.GetProper("PROJECT")
+        .RightHeader = Application.userName & Chr(10) & "le &D"
+    End With
+
+Fin:
+    Application.ScreenUpdating = True
+End Sub
+
+' -- Raccourci Ctrl+D local à la feuille DIFFUSION --
+Private Sub Worksheet_Activate()
+    Application.OnKey "^d", "'" & ThisWorkbook.name & "'!Diff"
+    Application.OnKey "^D", "'" & ThisWorkbook.name & "'!Diff"
+End Sub
+
+'Private Sub Worksheet_Deactivate()
+'    Application.OnKey "^d"
+'    Application.OnKey "^D"
+'End Sub
+
+####################################################################################################
+# MODULE 02: ThisWorkbook
+# Source offset in VBA stream: 5283
+####################################################################################################
+Attribute VB_Name = "ThisWorkbook"
+Attribute VB_Base = "0{00020819-0000-0000-C000-000000000046}"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = True
+Attribute VB_TemplateDerived = False
+Attribute VB_Customizable = True
+'=== ThisWorkbook (version sans logs) ===
+Option Explicit
+
+'-----------------------------------------
+' Cycle de vie : aucune écriture de logs
+'-----------------------------------------
+
+Private Sub Workbook_Open()
+    On Error Resume Next
+    ' Reset général + init (appelle LIVRABLE_Init600 via le reset si présent)
+    Reset_Macros_Integrale
+End Sub
+
+Private Sub Workbook_BeforeSave(ByVal SaveAsUI As Boolean, Cancel As Boolean)
+    ' Neutralisé : aucun log, aucun snapshot, aucune planification post-save
+End Sub
+
+Public Sub RunPostSaveMergeCheck()
+    ' Neutralisé : plus de comparaison de snapshots ni de logs
+End Sub
+
+Private Sub Workbook_BeforeClose(Cancel As Boolean)
+    ' Neutralisé : aucun log de sortie sans sauvegarde
+End Sub
+
+Private Sub Workbook_Deactivate()
+    ' Pas d'UI globale ici
+End Sub
+
+'-----------------------------------------
+' IMPORTANT :
+' Si présent dans un ancien code, supprimer l'event :
+'   Private Sub Workbook_SheetBeforeRightClick(...)
+'-----------------------------------------
+
+'-----------------------------------------
+' Compat : neutraliser les anciens hooks
+'-----------------------------------------
+Public Sub RehookDeleteUI()
+    ' Neutralisé intentionnellement (plus de hook global)
+End Sub
+
+Private Sub HookDeleteUI(ByVal enable As Boolean)
+    ' Neutralisée : plus de OnKey global, plus de CommandBars modifiées.
+    ' (Conservée pour compat si du code existant l'appelle encore)
+End Sub
+
+'---- Hotkeys existants (conservés, sans lien avec le logging) -------------
+Private Sub SetCtrlDHotkey(ByVal enableMap As Boolean)
+    On Error Resume Next
+    Dim macroName As String
+    macroName = "'" & ThisWorkbook.name & "'!Diff"
+    If enableMap Then
+        Application.OnKey "^d", macroName
+        Application.OnKey "^D", macroName
+    Else
+        Application.OnKey "^d"
+        Application.OnKey "^D"
+    End If
+End Sub
+
+Private Sub SetInsertHotkey(ByVal enableMap As Boolean)
+    On Error Resume Next
+    Dim macroName As String
+    macroName = "'" & ThisWorkbook.name & "'!InsertRowsBelow"
+    If enableMap Then
+        Application.OnKey "+^i", macroName   ' + = Shift, ^ = Ctrl
+        Application.OnKey "+^I", macroName
+    Else
+        Application.OnKey "+^i"
+        Application.OnKey "+^I"
+    End If
+End Sub
+
+####################################################################################################
+# MODULE 03: Module1
+# Source offset in VBA stream: 12924
+####################################################################################################
+Attribute VB_Name = "Module1"
+'============================  Module1  ============================
+Option Explicit
+
+' --- petite pause < 1s (compat) ----------------------------------
+#If VBA7 Then
+    Private Declare PtrSafe Sub Sleep Lib "kernel32" (ByVal dwMilliseconds As LongPtr)
+#Else
+    Private Declare Sub Sleep Lib "kernel32" (ByVal dwMilliseconds As Long)
+#End If
+
+' --- Flags globaux (conservés pour compat) ------------------------
+Public gSuppressChangeLogging As Boolean        ' évitait le double log (conservé pour compat)
+Public gAllowTWrite As Boolean                  ' autorisation temporaire d'écrire T / T-BE (via Diffusion)
+Public gDeleteInProgress As Boolean
+Public gBulkImportInProgress As Boolean
+
+' --- Helpers génériques (sans lien avec le logging) ---------------
+Public Function SanitizeTSV_Pub(ByVal v As Variant) As String
+    Dim s As String
+    s = CStr(v)
+    If LenB(s) = 0 Then
+        SanitizeTSV_Pub = ""
+        Exit Function
+    End If
+    s = Replace$(s, vbCr, " ")
+    s = Replace$(s, vbLf, " ")
+    s = Replace$(s, vbTab, " ")
+    SanitizeTSV_Pub = Trim$(s)
+End Function
+
+Private Function GetUserClean() As String
+    GetUserClean = Trim$(Application.userName)
+End Function
+
+'--- Constructions "quoted A..M" (gardées pour compat éventuelle) ---
+Public Function BuildQuotedAM_WithOverride( _
+        ByVal ws As Worksheet, _
+        ByVal rowIndex As Long, _
+        ByVal colIndex As Long, _
+        ByVal overrideValue As Variant) As String
+    Dim i As Long, v As String, out As String
+    For i = 1 To 13
+        If i = colIndex Then
+            v = SanitizeTSV_Pub(overrideValue)
+        Else
+            v = SanitizeTSV_Pub(ws.Cells(rowIndex, i).Value)
+        End If
+        v = Replace$(v, """", """""")
+        out = out & """" & v & """"
+    Next i
+    BuildQuotedAM_WithOverride = out
+End Function
+
+Public Function BuildQuotedAM_FromWS(ByVal ws As Worksheet, ByVal rowIndex As Long) As String
+    Dim i As Long, v As String, out As String
+    For i = 1 To 13
+        v = SanitizeTSV_Pub(ws.Cells(rowIndex, i).Value)
+        v = Replace$(v, """", """""")
+        out = out & """" & v & """"
+    Next i
+    BuildQuotedAM_FromWS = out
+End Function
+
+Public Function BuildQuotedAM_FromArray(ByRef arrAM As Variant) As String
+    Dim i As Long, v As String, out As String
+    For i = 1 To 13
+        v = SanitizeTSV_Pub(arrAM(1, i))
+        v = Replace$(v, """", """""")
+        out = out & """" & v & """"
+    Next i
+    BuildQuotedAM_FromArray = out
+End Function
+
+'=========================== API "LOG" (NO-OP) ======================
+' Toutes les routines ci-dessous étaient responsables d'écritures vers
+' state_log.txt ou session_enregistrement.txt. Elles sont conservées
+' pour compatibilité, mais ne font plus rien.
+
+' -- anciens wrappers vers state_log.txt ----------------------------
+Public Sub LogRowState(ByVal ws As Worksheet, ByVal rowIndex As Long, ByVal oldVal As Variant, ByVal newVal As Variant)
+    ' no-op
+End Sub
+
+Public Sub LogRowDesignation(ByVal ws As Worksheet, ByVal rowIndex As Long, ByVal oldVal As Variant, ByVal newVal As Variant)
+    ' no-op
+End Sub
+
+' -- setter d'état : n'écrit plus aucun log -------------------------
+Public Sub SetStateWithLog(ByVal ws As Worksheet, ByVal rowIndex As Long, ByVal newVal As Variant)
+    On Error GoTo Fin
+    Dim tgt As Range
+    Dim oldStr As String, newStr As String
+
+    Set tgt = ws.Cells(rowIndex, 11) ' Col. K (STATE)
+    oldStr = Trim$(CStr(tgt.Value & ""))
+    newStr = Trim$(CStr(newVal & ""))
+
+    If StrComp(oldStr, newStr, vbTextCompare) = 0 Then GoTo Fin
+
+    gAllowTWrite = True
+    gSuppressChangeLogging = True
+    Application.EnableEvents = False
+    tgt.Value = newStr
+Fin:
+    Application.EnableEvents = True
+    gSuppressChangeLogging = False
+    gAllowTWrite = False
+End Sub
+
+' -- "sessions" (anciennement session_enregistrement.txt) ----------
+Public Sub SessionLog_Switche(ByVal ws As Worksheet, ByVal rowIndex As Long, ByVal oldQuoted As String, ByVal newQuoted As String, Optional ByVal oldState As String = "", Optional ByVal newState As String = "")
+    ' no-op
+End Sub
+
+Public Sub SessionLog_ImportTuyauterie(ByVal ws As Worksheet, ByVal rowIndex As Long)
+    ' no-op
+End Sub
+
+Public Sub SessionLog_Creation(ByVal ws As Worksheet, ByVal rowIndex As Long)
+    ' no-op
+End Sub
+
+Public Sub SessionLog_SauvegardeAll(ByVal ws As Worksheet, ByVal firstDataRow As Long)
+    ' no-op
+End Sub
+
+Public Sub SessionLog_ExitNoSaveAll(ByVal ws As Worksheet, ByVal firstDataRow As Long)
+    ' no-op
+End Sub
+
+Public Sub SessionLog_Merge_Heritage(ByVal ws As Worksheet, ByVal rowIndex As Long)
+    ' no-op
+End Sub
+
+Public Sub SessionLog_Merge_Ecrase(ByVal ws As Worksheet, ByVal rowIndex As Long, ByVal arrAM As Variant)
+    ' no-op
+End Sub
+
+Public Sub SessionLog_Suppression(ByVal ws As Worksheet, ByVal rowIndex As Long)
+    ' no-op
+End Sub
+
+Public Sub SessionLog_SuppressionContenuCellule( _
+        ByVal ws As Worksheet, ByVal rowIndex As Long, _
+        ByVal oldQuoted As String, ByVal newQuoted As String)
+    ' no-op
+End Sub
+
+' -- Snapshots / Merge (anciens mécanismes "héritage/écrase") -------
+Public Sub TakeSnapshotAM_ToTemp(ByVal ws As Worksheet, ByVal firstDataRow As Long)
+    ' no-op
+End Sub
+
+Public Sub CompareSnapshots_AndLogMerge(ByVal ws As Worksheet, ByVal firstDataRow As Long)
+    ' no-op
+End Sub
+
+' -- Init index sessions (compat si appelé ailleurs) ----------------
+Public Function BuildSessionLogPath() As String
+    BuildSessionLogPath = "" ' plus de journal
+End Function
+
+Public Sub InitSessionIndexFromLog()
+    ' no-op
+End Sub
+
+'===================== Fonctions utilitaires utiles =================
+Public Function GetProper(ByVal tx As String) As String
+    Dim p As Variant
+    GetProper = ""
+    On Error Resume Next
+    For Each p In ThisWorkbook.CustomDocumentProperties
+        If StrComp(p.name, tx, vbTextCompare) = 0 Then
+            GetProper = CStr(p.Value)
+            Exit For
+        End If
+    Next p
+    On Error GoTo 0
+End Function
+
+Public Sub RebuildAllReportsPublic()
+    On Error Resume Next
+    Application.CalculateFull
+    On Error GoTo 0
+End Sub
+
+Public Sub OpenLocalWorkingCopyIfCloud()
+    Dim p As String, tmp As String
+    Dim wb As Workbook
+    Set wb = ThisWorkbook
+
+    p = wb.FullName
+    If InStr(1, p, "OneDrive", vbTextCompare) > 0 Or _
+       InStr(1, p, "SharePoint", vbTextCompare) > 0 Then
+        tmp = Environ$("TEMP") & "\" & wb.name
+        Application.DisplayAlerts = False
+        wb.SaveCopyAs tmp
+        Application.DisplayAlerts = True
+        Workbooks.Open tmp
+    End If
+End Sub
+
+'========================= Diffusion / Hotkey ======================
+Public Sub Diff()
+    On Error GoTo Fin
+    If TypeName(ActiveSheet) <> "Worksheet" Then Exit Sub
+    Select Case UCase$(ActiveSheet.name)
+        Case "LIVRABLE":  UserForm1.Show
+        Case "DIFFUSION": UserForm2.Show
+        Case Else:        UserForm1.Show
+    End Select
+Fin:
+End Sub
+
+Public Sub SetCtrlDHotkey(ByVal EnableHotkey As Boolean)
+    On Error Resume Next
+    If EnableHotkey Then
+        Application.OnKey "^d", "Diff"
+    Else
+        Application.OnKey "^d"
+    End If
+    On Error GoTo 0
+End Sub
+
+'============================ /Module1 ============================
+
+####################################################################################################
+# MODULE 04: Feuil1
+# Source offset in VBA stream: 47704
+####################################################################################################
+Attribute VB_Name = "Feuil1"
+Attribute VB_Base = "0{00020820-0000-0000-C000-000000000046}"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = True
+Attribute VB_TemplateDerived = False
+Attribute VB_Customizable = True
+'====== Feuil1 (LIVRABLE) =====================================================
+Option Explicit
+
+' === Constantes & configuration ==============================================
+Private Const FIRST_DATA_ROW      As Long = 4
+Private Const HEADER_ROW          As Long = 3
+Private Const FILTER_ROW          As Long = 2
+
+Private Const COL_STATE           As Long = 11              ' Col. K
+Private Const STATE_COL_LETTER    As String = "K"
+
+Private Const WATCH_CELL          As String = "XFD1"         ' SUBTOTAL/watch (créé via EnsureMfcWatch)
+
+Private Const INIT_LAST_ROW       As Long = 603              ' 600 lignes (4…603)
+
+Private Const COL_ISSUE           As Long = 10               ' Col. J
+Private Const ISSUE_COL_LETTER    As String = "J"
+
+' === Caches / états ==========================================================
+Private mOldK     As Object   ' Scripting.Dictionary : anciennes valeurs de K (STATE)
+Private isBusy    As Boolean   ' Garde anti-réentrance
+Private lastWatch As Variant   ' Dernière valeur SUBTOTAL/watch pour détecter filtres/calculs
+Private mJCache   As Object    ' Scripting.Dictionary: key=Address, val=String
+Private mKCache   As Object    ' Snapshot K pour restauration sans Undo
+
+'==== Hotkeys portées LIVRABLE ================================================
+Public Sub ArmLivrableHotkeys()
+    Application.OnKey "^-", "'" & ThisWorkbook.name & "'!modSheetScopedUI.Macro_SupprimerLignes_SheetGuard"
+    Application.OnKey "^=", "'" & ThisWorkbook.name & "'!modSheetScopedUI.Macro_InsererLignes_SheetGuard"
+    Application.OnKey "^{+}", "'" & ThisWorkbook.name & "'!modSheetScopedUI.Macro_InsererLignes_SheetGuard"
+    ' Ctrl+D (Diffusion) géré globalement ; décommenter ci-dessous pour le lier à la feuille :
+    ' Application.OnKey "^d", "'" & ThisWorkbook.Name & "'!Diff"
+End Sub
+
+Public Sub DisarmLivrableHotkeys()
+    Application.OnKey "^-"
+    Application.OnKey "^="
+    Application.OnKey "^{+}"
+    Application.OnKey "{DEL}"
+    Application.OnKey "{DELETE}"
+    ' Si Ctrl+D avait été armé ici, penser à le libérer :
+    ' Application.OnKey "^d"
+End Sub
+
+' === Scope FEUILLE : Hotkeys & menu contextuel ===============================
+Private Sub Worksheet_Activate()
+    If mJCache Is Nothing Then Set mJCache = CreateObject("Scripting.Dictionary")
+    If mKCache Is Nothing Then Set mKCache = CreateObject("Scripting.Dictionary")
+
+    ' Assurer Ctrl+D quand on revient sur LIVRABLE (optionnel)
+    Application.OnKey "^d", "'" & ThisWorkbook.name & "'!Diff"
+    Application.OnKey "^D", "'" & ThisWorkbook.name & "'!Diff"
+
+    ArmLivrableHotkeys
+    modRuntime.SafeGlobalReset
+End Sub
+
+Private Sub Worksheet_Deactivate()
+    DisarmLivrableHotkeys
+End Sub
+
+Private Sub Worksheet_BeforeRightClick(ByVal Target As Range, Cancel As Boolean)
+    Cancel = True
+    modSheetScopedUI.ShowMySheetPopup
+End Sub
+
+' === Normalisation / contrôles ===============================================
+Private Function CanonState(ByVal v As Variant) As String
+    Dim s As String
+    s = CStr(v)
+    s = Replace(s, ChrW(160), " ")
+    s = Replace(s, ChrW(8239), " ")
+    s = Replace(s, ChrW(8209), "-")
+    s = Replace(s, ChrW(8210), "-")
+    s = Replace(s, ChrW(8211), "-")
+    s = Replace(s, ChrW(8212), "-")
+    CanonState = UCase$(Trim$(s))
+End Function
+
+' Normalise puis vérifie la whitelist manuelle de K (vide autorisé)
+Private Function IsManualStateAllowed(ByVal v As Variant) As Boolean
+    Select Case CanonState(v)
+        Case "", "A-F", "A-V", "A-M", "A-D", "A-S"
+            IsManualStateAllowed = True
+        Case Else
+            IsManualStateAllowed = False
+    End Select
+End Function
+
+' Helper : état filtre/masque
+Private Function IsFilteredOrHidden(ByVal ws As Worksheet) As Boolean
+    Dim hasFilter As Boolean, f As Filter
+    hasFilter = False
+    On Error Resume Next
+    If ws.AutoFilterMode Then
+        For Each f In ws.AutoFilter.Filters
+            If Not f Is Nothing Then
+                If f.On Then
+                    hasFilter = True
+                    Exit For
+                End If
+            End If
+        Next f
+    End If
+    On Error GoTo 0
+    IsFilteredOrHidden = (ws.FilterMode Or hasFilter Or ws.Rows.Hidden)
+End Function
+
+' Autorise l'effacement "édition" d'UNE seule cellule vide
+Private Function IsMassClear(ByVal rng As Range) As Boolean
+    If rng Is Nothing Then Exit Function
+    If rng.Cells.CountLarge > 50 Then IsMassClear = True: Exit Function
+    If rng.Columns.Count > 1 Then IsMassClear = True: Exit Function
+    If rng.Rows.Count > 1 Then IsMassClear = True: Exit Function
+    If rng.Column <= 13 And rng.Column + rng.Columns.Count - 1 >= 1 Then
+        If rng.Columns.Count >= 13 Then IsMassClear = True
+    End If
+End Function
+
+' --- BEFORE: mémorise l'ancien contenu de J (ISSUE) et K (STATE) -------------
+Private Sub Worksheet_SelectionChange(ByVal Target As Range)
+    Dim rngJ As Range, rngK As Range, c As Range
+
+    If mJCache Is Nothing Then Set mJCache = CreateObject("Scripting.Dictionary")
+    If mKCache Is Nothing Then Set mKCache = CreateObject("Scripting.Dictionary")
+
+    ' J
+    Set rngJ = Intersect(Target, Me.Range(ISSUE_COL_LETTER & FIRST_DATA_ROW & ":" & ISSUE_COL_LETTER & Rows.Count))
+    If Not rngJ Is Nothing Then
+        For Each c In rngJ.Cells
+            mJCache(c.Address) = CStr(c.Value)
+        Next c
+    End If
+
+    ' K
+    Set rngK = Intersect(Target, Me.Range(STATE_COL_LETTER & FIRST_DATA_ROW & ":" & STATE_COL_LETTER & Rows.Count))
+    If Not rngK Is Nothing Then
+        For Each c In rngK.Cells
+            mKCache(c.Address) = CStr(c.Value)
+        Next c
+    End If
+End Sub
+
+'---- Défiltrage PUIS démasquage ----------------------------------------------
+Private Sub ClearFiltersLIVRABLE(Optional ByVal alsoClearFilterRow As Boolean = False)
+    On Error Resume Next
+    With Me
+        If .FilterMode Then .ShowAllData
+        If .AutoFilterMode Then .AutoFilterMode = False
+        .Rows.Hidden = False
+        If alsoClearFilterRow Then .Range(.Cells(FILTER_ROW, 1), .Cells(FILTER_ROW, 13)).ClearContents
+    End With
+    On Error GoTo 0
+End Sub
+
+'--- Parseur d'entrée SKID/AREA -----------------------------------------------
+Private Function ParseSkidInput(ByVal raw As Variant, _
+                                ByRef isArea As Boolean, _
+                                ByRef skid2d As String) As Boolean
+    Dim s As String, base As String, only As String
+    Dim hasSemi As Boolean, semiPos As Long
+
+    If VarType(raw) = vbBoolean Then Exit Function
+
+    s = CStr(raw)
+    s = Replace$(s, ChrW(160), " ")
+    s = Replace$(s, ChrW(8239), " ")
+    s = Trim$(s)
+
+    If LenB(s) = 0 Then Exit Function
+
+    hasSemi = (Right$(s, 1) = ";")
+    semiPos = InStr(1, s, ";", vbBinaryCompare)
+    If semiPos > 0 And Not hasSemi Then Exit Function
+    If semiPos > 0 And InStr(semiPos + 1, s, ";") > 0 Then Exit Function
+
+    base = IIf(hasSemi, Left$(s, Len(s) - 1), s)
+    only = OnlyDigits(base)
+    If LenB(only) = 0 Or Len(only) > 2 Then Exit Function
+
+    If Len(only) = 1 Then only = "0" & only
+
+    skid2d = only
+    isArea = hasSemi
+    ParseSkidInput = True
+End Function
+
+'==================== Feuil1 (LIVRABLE) : Import ==============================
+Public Sub LIVRABLE_Importer()
+    Dim su As Boolean, we As Boolean
+    Dim ws As Worksheet, anx As Worksheet
+    Dim v As Variant, SKD As String, SKDnum As String, MyVAR As String
+    Dim cell As Range, ct As Range
+    Dim i As Long, dec As Long
+    Dim tmpVal As String
+    Dim isArea As Boolean
+    Dim ok As Boolean
+    Dim found As Boolean
+
+    Set ws = Me
+
+    v = Application.InputBox(Prompt:="NUMERO DU SKID", Title:="SKID", Default:="0", Type:=2)
+    ok = ParseSkidInput(v, isArea, SKD)
+    If Not ok Then Exit Sub
+
+    On Error GoTo CleanUp
+    su = Application.ScreenUpdating: Application.ScreenUpdating = False
+    we = Application.EnableEvents:   Application.EnableEvents = False
+
+    Module1.gBulkImportInProgress = True
+    ClearFiltersLIVRABLE
+
+    On Error Resume Next
+    Set anx = ThisWorkbook.Worksheets("ANX")
+    On Error GoTo 0
+    If anx Is Nothing Then
+        MsgBox "Feuille 'ANX' introuvable.", vbCritical
+        GoTo CleanUp
+    End If
+
+    MyVAR = IIf(isArea, "OF_AREA", "OF_SKID")
+
+    On Error Resume Next
+    If Application.WorksheetFunction.CountIf(ws.Range("LIV_SKID"), SKD) > 0 Then
+        MsgBox "SKID déjà présent : aucune génération refaite.", vbInformation
+        GoTo CleanUp
+    End If
+    On Error GoTo 0
+
+    SKDnum = SKD
+    SKD = "'" & SKD
+
+    found = False
+    For Each cell In anx.Range("ANX_SKID")
+        If cell.Value = SKD Then
+            found = True
+            Exit For
+        End If
+    Next cell
+    If Not found Then
+        anx.Cells(Rows.Count, 1).End(xlUp).Offset(1, 0).Value = SKD
+    End If
+
+    For Each cell In anx.Range("ANX_NEW")
+        Set ct = ws.Cells(Rows.Count, 1).End(xlUp).Offset(1, 0)
+
+        Select Case MyVAR
+            Case "OF_AREA"
+                If InStr(cell.Value, MyVAR) > 0 _
+                   Or (InStr(cell.Value, "PROJECT") > 0 And SKD = "'00") _
+                   Or InStr(cell.Value, "OF SPEC") > 0 Then
+
+                    ct.FormulaR1C1 = _
+                        "=IF(ISBLANK(INDIRECT(ADDRESS(ROW(),MATCH(""CUSTNUMBER"",LIV_TITRE,0)))),TEXTJOIN(""-"",FALSE,PROJECT,INDIRECT(ADDRESS(ROW(),MATCH(""DISCIPLINE"",LIV_TITRE,0))),INDIRECT(ADDRESS(ROW(),MATCH(""TYPE"",LIV_TITRE,0))),RIGHT(INDIRECT(ADDRESS(ROW(),MATCH(""NUMBER"",LIV_TITRE,0))),4)),INDIRECT(ADDRESS(ROW(),MATCH(""CUSTNUMBER"",LIV_TITRE,0))))"
+
+                    ct.Offset(0, 1).Value = CStr(SKD)
+
+                    dec = 1
+                    For i = 1 To 6
+                        If i = 4 Then dec = 2
+                        If i = 5 Then dec = 6
+                        If IsNumeric(Replace$(CStr(cell.Offset(0, i).Value), "$$", SKDnum)) Then
+                            ct.Offset(0, i + dec).Value = Replace$(CStr(cell.Offset(0, i).Value), "$$", CStr(SKD))
+                        Else
+                            ct.Offset(0, i + dec).Value = Replace$(CStr(cell.Offset(0, i).Value), "$$", SKDnum)
+                        End If
+                    Next i
+                End If
+
+            Case "OF_SKID"
+                If InStr(cell.Value, MyVAR) > 0 Or InStr(cell.Value, "OF SPEC") > 0 Then
+
+                    ct.FormulaR1C1 = _
+                        "=IF(ISBLANK(INDIRECT(ADDRESS(ROW(),MATCH(""CUSTNUMBER"",LIV_TITRE,0)))),TEXTJOIN(""-"",FALSE,PROJECT,INDIRECT(ADDRESS(ROW(),MATCH(""DISCIPLINE"",LIV_TITRE,0))),INDIRECT(ADDRESS(ROW(),MATCH(""TYPE"",LIV_TITRE,0))),RIGHT(INDIRECT(ADDRESS(ROW(),MATCH(""NUMBER"",LIV_TITRE,0))),4)),INDIRECT(ADDRESS(ROW(),MATCH(""CUSTNUMBER"",LIV_TITRE,0))))"
+
+                    ct.Offset(0, 1).Value = CStr(SKD)
+
+                    dec = 1
+                    For i = 1 To 5
+                        If i = 4 Then dec = 2
+                        If i = 5 Then dec = 6
+                        tmpVal = Replace$(CStr(cell.Offset(0, i).Value), "$$,", SKDnum)
+                        tmpVal = Replace$(tmpVal, "$$", SKDnum)
+                        If IsNumeric(tmpVal) Then
+                            ct.Offset(0, i + dec).Value = Replace$(CStr(cell.Offset(0, i).Value), "$$", CStr(SKD))
+                        Else
+                            ct.Offset(0, i + dec).Value = Replace$(CStr(cell.Offset(0, i).Value), "$$", SKDnum)
+                        End If
+                    Next i
+                End If
+        End Select
+    Next cell
+
+CleanUp:
+    Module1.gBulkImportInProgress = False
+
+    Application.EnableEvents = we
+    Application.ScreenUpdating = su
+
+    On Error Resume Next
+    LIVRABLE_Trier
+    ApplyMfcEffects_LIVRABLE
+    On Error GoTo 0
+
+    Restore_LIVRABLE_Filters
+    modRuntime.PostOp_Reset
+End Sub
+
+'---- TRIER --------------------------------------------------------------------
+Public Sub LIVRABLE_Trier()
+    Dim colDraw As Variant, colSKID As Variant, colTYPE As Variant, colNUM As Variant
+    Dim hdr As Range, lastRow As Long
+    Dim su As Boolean, we As Boolean
+
+    On Error GoTo Quit
+
+    we = Application.EnableEvents
+    Application.EnableEvents = False
+    isBusy = True
+
+    su = Application.ScreenUpdating
+    Application.ScreenUpdating = False
+
+    Set hdr = Me.Range("LIV_TITRE")
+    colDraw = Application.Match("DRAWING", hdr, 0)
+    colSKID = Application.Match("SKID", hdr, 0)
+    colTYPE = Application.Match("TYPE", hdr, 0)
+    colNUM = Application.Match("NUMBER", hdr, 0)
+    If IsError(colDraw) Or IsError(colSKID) Or IsError(colTYPE) Or IsError(colNUM) Then GoTo Quit
+
+    lastRow = Me.Cells(Me.Rows.Count, colDraw).End(xlUp).Row
+    If lastRow < FIRST_DATA_ROW Then GoTo Quit
+
+    With Me.Sort
+        .SortFields.Clear
+        .SortFields.Add2 key:=Me.Range(Me.Cells(FIRST_DATA_ROW, colSKID), Me.Cells(lastRow, colSKID)), _
+                         SortOn:=xlSortOnValues, Order:=xlAscending, DataOption:=xlSortTextAsNumbers
+        .SortFields.Add2 key:=Me.Range(Me.Cells(FIRST_DATA_ROW, colTYPE), Me.Cells(lastRow, colTYPE)), _
+                         SortOn:=xlSortOnValues, Order:=xlAscending, _
+                         CustomOrder:="GA,DF,LI,PI,CH", DataOption:=xlSortNormal
+        .SortFields.Add2 key:=Me.Range(Me.Cells(FIRST_DATA_ROW, colNUM), Me.Cells(lastRow, colNUM)), _
+                         SortOn:=xlSortOnValues, Order:=xlAscending, DataOption:=xlSortNormal
+
+        .SetRange Me.Range(Me.Cells(HEADER_ROW, 1), Me.Cells(lastRow, 13))
+        .Header = xlYes
+        .MatchCase = False
+        .Orientation = xlTopToBottom
+        .SortMethod = xlPinYin
+        .Apply
+    End With
+
+    On Error Resume Next
+    Format_LIVRABLE
+    ApplyMfcEffects_LIVRABLE
+    Me.Columns("A:M").AutoFit
+    On Error GoTo 0
+
+Quit:
+    Application.ScreenUpdating = su
+    isBusy = False
+    Application.EnableEvents = we
+End Sub
+
+'---- Garde "Suppr" via Worksheet_Change (plan B robuste) ----------------------
+Private Function AreAllCleared(ByVal rng As Range) As Boolean
+    On Error Resume Next
+    AreAllCleared = (Application.WorksheetFunction.CountA(rng) = 0)
+    On Error GoTo 0
+End Function
+
+'--- H (REV) : n'accepte que des chiffres (vide autorisé) ---------------------
+Private Function HRangeContainsForbidden(ByVal rng As Range) As Boolean
+    Dim c As Range, s As String
+    For Each c In rng.Cells
+        s = CStr(c.Value)
+        If LenB(s) = 0 Then
+        ElseIf s <> OnlyDigits(s) Then
+            HRangeContainsForbidden = True
+            Exit Function
+        End If
+    Next c
+End Function
+
+'--- DATE stricte JJ/MM/AAAA ---------------------------------------------------
+Private Function IsStrictDMY(ByVal s As String) As Boolean
+    Dim dd As Integer, mm As Integer, yy As Integer
+    Dim d As Date, i As Long
+
+    s = Trim$(CStr(s))
+    If LenB(s) = 0 Then Exit Function
+    If Len(s) <> 10 Then Exit Function
+    If Mid$(s, 3, 1) <> "/" Or Mid$(s, 6, 1) <> "/" Then Exit Function
+
+    For i = 1 To 10
+        Select Case i
+            Case 3, 6
+            Case Else
+                If Mid$(s, i, 1) < "0" Or Mid$(s, i, 1) > "9" Then Exit Function
+        End Select
+    Next i
+
+    dd = CInt(Mid$(s, 1, 2))
+    mm = CInt(Mid$(s, 4, 2))
+    yy = CInt(Mid$(s, 7, 4))
+
+    On Error GoTo Bad
+    d = DateSerial(yy, mm, dd)
+    If Day(d) = dd And Month(d) = mm And Year(d) = yy Then
+        IsStrictDMY = True
+    End If
+    Exit Function
+Bad:
+    IsStrictDMY = False
+End Function
+
+Private Function IRangeContainsForbidden(ByVal rng As Range) As Boolean
+    Dim c As Range, s As String
+    For Each c In rng.Cells
+        s = CStr(c.Value)
+        If LenB(s) = 0 Then
+        ElseIf Not IsStrictDMY(s) Then
+            IRangeContainsForbidden = True
+            Exit Function
+        End If
+    Next c
+End Function
+
+'======================== SÉCURITÉS J/K =======================================
+' --- J (ISSUE) : whitelist stricte ---
+Private Function JRangeContainsForbidden(ByVal rng As Range) As Boolean
+    Dim c As Range
+    For Each c In rng.Cells
+        If Not IsIssueAllowed(c.Value) Then
+            JRangeContainsForbidden = True
+            Exit Function
+        End If
+    Next c
+End Function
+
+' Normalisation + whitelist (autorise vide)
+Private Function IsIssueAllowed(ByVal v As Variant) As Boolean
+    Dim s As String
+    s = UCase$(Trim$(CStr(v)))
+    s = Replace$(s, ChrW(160), " ")
+    s = Trim$(s)
+    If s = "" Then
+        IsIssueAllowed = True
+        Exit Function
+    End If
+    Select Case s
+        Case "IFI", "IFQ", "IFS", "IFC"
+            IsIssueAllowed = True
+        Case Else
+            IsIssueAllowed = False
+    End Select
+End Function
+
+' --- K (STATE) : non-bloquant si gAllowTWrite, sinon whitelist manuelle ---
+Private Function KRangeContainsForbidden(ByVal rng As Range) As Boolean
+    If Module1.gAllowTWrite Then
+        KRangeContainsForbidden = False
+        Exit Function
+    End If
+    Dim ck As Range
+    For Each ck In rng.Cells
+        If Not IsManualStateAllowed(ck.Value) Then
+            KRangeContainsForbidden = True
+            Exit Function
+        End If
+    Next ck
+End Function
+
+'===================== Feuil1 (LIVRABLE) ======================================
+' FEUILLE : Worksheet_Change — version sans AUCUN logging
+Private Sub Worksheet_Change(ByVal Target As Range)
+    Dim rng As Range, area As Range, c As Range
+    Dim we As Boolean, su As Boolean, we2 As Boolean
+    Dim needMfcRefresh As Boolean
+    Dim colState As Long, colDrawing As Long, cle2 As String
+    Dim dataZone As Range
+    Dim dz As Range, hit As Range, rowR As Range
+    Dim rngK As Range, rngJ As Range
+    Dim colNUM As Variant, hdr As Range, rngE As Range
+
+    On Error GoTo SafeExit
+    If isBusy Then GoTo SafeExit
+
+    ' Détection collage lignes entières ? heal
+    If Target.Columns.Count = Columns.Count Then
+        If Target.Row + Target.Rows.Count - 1 >= FIRST_DATA_ROW Then
+            HealFullRowPaste Target
+            Exit Sub
+        End If
+    End If
+
+    ' ---------- BARRIÈRE SUPPR CONTENU ----------
+    Set dataZone = Me.Range(Me.Cells(FIRST_DATA_ROW, 1), Me.Cells(Me.Rows.Count, 13))
+    If Not Intersect(Target, dataZone) Is Nothing Then
+        Dim cleared As Range
+        Set cleared = Intersect(Target, dataZone)
+        If AreAllCleared(cleared) Then
+            If Not IsMassClear(cleared) Then
+                ' édition simple : ok
+            Else
+                If modSheetScopedUI.HasFiltersOrHidden(Me) Then
+                    we = Application.EnableEvents: Application.EnableEvents = False
+                    Application.Undo
+                    Application.EnableEvents = we
+                    MsgBox "On doit démasquer / défiltrer tout avant de supprimer.", vbInformation, "Suppression sécurisée"
+                    modSheetScopedUI.UnfilterAndUnhide Me
+                    Me.Range("A2").Select
+                    Exit Sub
+                Else
+                    modSheetScopedUI.CleanupTrailingFormatting Me
+                End If
+            End If
+        End If
+    End If
+    ' -------------------------------------------
+
+    ' GARDIEN formats A:E + normalisation E
+    Set dz = Me.Range(Me.Cells(FIRST_DATA_ROW, 1), Me.Cells(Rows.Count, 5)) ' A:E
+    Set hit = Intersect(Target, dz)
+    If Not hit Is Nothing Then
+        we2 = Application.EnableEvents: Application.EnableEvents = False
+        For Each rowR In hit.Rows
+            With Me.Range(Me.Cells(rowR.Row, 2), Me.Cells(rowR.Row, 5))
+                .NumberFormat = "@"
+                .HorizontalAlignment = xlCenter
+                .VerticalAlignment = xlCenter
+            End With
+            Me.Cells(rowR.Row, 1).HorizontalAlignment = xlCenter
+            Me.Cells(rowR.Row, 6).HorizontalAlignment = xlCenter
+            Me.Range(Me.Cells(rowR.Row, 8), Me.Cells(rowR.Row, 13)).HorizontalAlignment = xlCenter
+        Next rowR
+
+        On Error Resume Next
+        Set hdr = Me.Range("LIV_TITRE")
+        colNUM = Application.Match("NUMBER", hdr, 0)
+        On Error GoTo 0
+        If Not IsError(colNUM) Then
+            Set rngE = Intersect(hit.EntireRow, Me.Columns(colNUM))
+            If Not rngE Is Nothing Then NormalizeNumberColE rngE
+        End If
+        Application.EnableEvents = we2
+    End If
+
+    ' H (REV) : chiffres uniquement
+    Dim rngH As Range
+    Set rngH = Intersect(Target, Me.Range("H" & FIRST_DATA_ROW & ":H" & Rows.Count))
+    If Not rngH Is Nothing Then
+        If HRangeContainsForbidden(rngH) Then
+            Application.EnableEvents = False
+            Application.Undo
+            Application.EnableEvents = True
+            Exit Sub
+        End If
+    End If
+
+    ' I (DATE) : JJ/MM/AAAA + format
+    Dim rngI As Range
+    Set rngI = Intersect(Target, Me.Range("I" & FIRST_DATA_ROW & ":I" & Rows.Count))
+    If Not rngI Is Nothing Then
+        If IRangeContainsForbidden(rngI) Then
+            Application.EnableEvents = False
+            Application.Undo
+            Application.EnableEvents = True
+            Exit Sub
+        Else
+            On Error Resume Next
+            rngI.NumberFormat = "dd/mm/yyyy"
+            On Error GoTo 0
+        End If
+    End If
+
+    ' J (ISSUE)
+    Set rngJ = Intersect(Target, Me.Range(ISSUE_COL_LETTER & FIRST_DATA_ROW & ":" & ISSUE_COL_LETTER & Rows.Count))
+    If Not rngJ Is Nothing Then
+        If JRangeContainsForbidden(rngJ) Then
+            Application.EnableEvents = False
+            Dim cj As Range, prev As String
+            For Each cj In rngJ.Cells
+                If Not IsIssueAllowed(cj.Value) Then
+                    prev = ""
+                    If Not mJCache Is Nothing Then
+                        If mJCache.Exists(cj.Address) Then prev = mJCache(cj.Address)
+                    End If
+                    cj.Value = prev
+                End If
+            Next cj
+            Application.EnableEvents = True
+            MsgBox "Écritures restreintes à IFI, IFQ, IFS, et IFC", vbOKOnly + vbExclamation, "IFI, IFQ, IFS, et IFC"
+            Exit Sub
+        Else
+            If mJCache Is Nothing Then Set mJCache = CreateObject("Scripting.Dictionary")
+            Dim cOk As Range
+            For Each cOk In rngJ.Cells
+                mJCache(cOk.Address) = CStr(cOk.Value)
+            Next cOk
+        End If
+    End If
+
+    ' K (STATE)
+    Set rngK = Intersect(Target, Me.Range(STATE_COL_LETTER & FIRST_DATA_ROW & ":" & STATE_COL_LETTER & Rows.Count))
+    If Not rngK Is Nothing Then
+        If Module1.gAllowTWrite Then
+            If mKCache Is Nothing Then Set mKCache = CreateObject("Scripting.Dictionary")
+            Dim cOkK As Range
+            For Each cOkK In rngK.Cells
+                mKCache(cOkK.Address) = CStr(cOkK.Value)
+            Next cOkK
+        Else
+            Dim hasForbidden As Boolean: hasForbidden = False
+            Dim ck As Range
+            For Each ck In rngK.Cells
+                If Not IsManualStateAllowed(ck.Value) Then
+                    hasForbidden = True
+                    Exit For
+                End If
+            Next ck
+
+            If hasForbidden Then
+                Application.EnableEvents = False
+                For Each ck In rngK.Cells
+                    If Not IsManualStateAllowed(ck.Value) Then
+                        If Not mKCache Is Nothing Then
+                            If mKCache.Exists(ck.Address) Then
+                                ck.Value = mKCache(ck.Address)
+                            Else
+                                ck.Value = ""
+                            End If
+                        Else
+                            ck.Value = ""
+                        End If
+                    End If
+                Next ck
+                Application.EnableEvents = True
+
+                MsgBox "Écritures restreintes à A-F, A-V, A-M, A-D, A-S" & vbCrLf & _
+                       "(T / T-BE uniquement via la diffusion)", vbOKOnly + vbExclamation, _
+                       "A-F, A-V, A-M, A-D, A-S"
+                Exit Sub
+            Else
+                If mKCache Is Nothing Then Set mKCache = CreateObject("Scripting.Dictionary")
+                For Each ck In rngK.Cells
+                    mKCache(ck.Address) = CStr(ck.Value)
+                Next ck
+            End If
+        End If
+    End If
+
+    ' Détecter si on doit rafraîchir les effets (état/drawing/A:E)
+    colState = GetStateColumn(Me)
+    colDrawing = GetDrawingColumn(Me)
+    If colState > 0 Then
+        If Not Intersect(Target, Me.Columns(colState)) Is Nothing Then needMfcRefresh = True
+    End If
+    If colDrawing > 0 Then
+        If Not Intersect(Target, Me.Columns(colDrawing)) Is Nothing Then needMfcRefresh = True
+    End If
+    If Not Intersect(Target, Me.Range(Me.Cells(FIRST_DATA_ROW, 1), Me.Cells(Me.Rows.Count, 5))) Is Nothing Then
+        needMfcRefresh = True
+    End If
+
+HandleFilters:
+    ' Filtrage sur la ligne de filtre (A..M)
+    If Target.Row = FILTER_ROW And Target.Column >= 1 And Target.Column <= 13 Then
+        Dim filterRange As Range
+        Dim fieldIdx As Long
+        Dim val As String
+
+        Set filterRange = Me.Range("A" & FIRST_DATA_ROW & ":A" & Me.Rows.Count).Resize(, 13)
+        fieldIdx = Target.Column
+        val = CStr(Me.Cells(Target.Row, Target.Column).Value)
+
+        If Len(val) = 0 Then
+            filterRange.AutoFilter Field:=fieldIdx
+        Else
+            cle2 = "*" & Replace$(val, " ", "*") & "*"
+            filterRange.AutoFilter Field:=fieldIdx, Criteria1:=cle2
+        End If
+    End If
+
+    ' Rafraîchissement MFC
+    If needMfcRefresh Then
+        isBusy = True
+        we = Application.EnableEvents: Application.EnableEvents = False
+        ApplyMfcEffects_ForSheet "LIVRABLE"
+        Application.EnableEvents = we
+        isBusy = False
+    End If
+
+SafeExit:
+End Sub
+
+'---- Recalcule : relance effets MFC si la watch change -----------------------
+Private Sub Worksheet_Calculate()
+    On Error GoTo Done
+    If isBusy Then Exit Sub
+
+    Dim watchVal As Variant
+    watchVal = Me.Range(WATCH_CELL).Value
+    If IsEmpty(lastWatch) Then
+        lastWatch = watchVal
+        Exit Sub
+    End If
+
+    If watchVal <> lastWatch Then
+        isBusy = True
+        Application.EnableEvents = False
+        ApplyMfcEffects_ForSheet "LIVRABLE"
+        lastWatch = watchVal
+    End If
+
+Done:
+    Application.EnableEvents = True
+    isBusy = False
+End Sub
+
+'---- Normalise NUMBER (E) : 4 digits texte -----------------------------------
+Private Sub NormalizeNumberColE(Optional ByVal rngLimit As Range = Nothing)
+    Dim hdr As Range, colNUM As Variant, lastRow As Long
+    Dim rngAll As Range, rng As Range
+    Dim arr As Variant, i As Long, s As String, we As Boolean, su As Boolean
+    Dim a As Range
+
+    On Error Resume Next
+    Set hdr = Me.Range("LIV_TITRE")
+    colNUM = Application.Match("NUMBER", hdr, 0)
+    On Error GoTo 0
+    If IsError(colNUM) Then Exit Sub
+
+    lastRow = Me.Cells(Me.Rows.Count, colNUM).End(xlUp).Row
+    If lastRow < FIRST_DATA_ROW Then Exit Sub
+
+    Set rngAll = Me.Range(Me.Cells(FIRST_DATA_ROW, colNUM), Me.Cells(lastRow, colNUM))
+
+    If rngLimit Is Nothing Then
+        Set rng = rngAll
+    Else
+        Set rng = Intersect(rngLimit, rngAll)
+        If rng Is Nothing Then Exit Sub
+    End If
+
+    we = Application.EnableEvents: Application.EnableEvents = False
+    su = Application.ScreenUpdating: Application.ScreenUpdating = False
+
+    For Each a In rng.Areas
+        Dim arrA As Variant
+        a.NumberFormat = "@"
+        arrA = a.Value
+
+        If IsArray(arrA) Then
+            For i = 1 To UBound(arrA, 1)
+                s = OnlyDigits(CStr(arrA(i, 1)))
+                If s <> "" Then
+                    If Len(s) > 4 Then s = Right$(s, 4)
+                    If Len(s) < 4 Then s = Right$("0000" & s, 4)
+                End If
+                arrA(i, 1) = s
+            Next i
+            a.Value = arrA
+        Else
+            s = OnlyDigits(CStr(a.Value))
+            If s <> "" Then
+                If Len(s) > 4 Then s = Right$(s, 4)
+                If Len(s) < 4 Then s = Right$("0000" & s, 4)
+            End If
+            a.Value = s
+        End If
+    Next a
+
+    Application.ScreenUpdating = su
+    Application.EnableEvents = we
+End Sub
+
+Private Function OnlyDigits(ByVal txt As String) As String
+    Dim i As Long, ch As String, r As String
+    For i = 1 To Len(txt)
+        ch = Mid(txt, i, 1)
+        If ch >= "0" And ch <= "9" Then r = r & ch
+    Next
+    OnlyDigits = r
+End Function
+
+'---- (Optionnel) Boutons sur la feuille --------------------------------------
+Public Sub InstallerBoutonsFeuil1()
+    Dim shp As Shape
+    On Error Resume Next
+    Me.Shapes("btnImportLIV").Delete
+    Me.Shapes("btnTrierLIV").Delete
+    On Error GoTo 0
+
+    Set shp = Me.Shapes.AddShape(msoShapeRoundedRectangle, Me.Range("B2").Left, Me.Range("B2").Top, 120, 26)
+    shp.name = "btnImportLIV"
+    shp.TextFrame2.TextRange.Characters.Text = "Importer"
+    shp.OnAction = "'" & ThisWorkbook.name & "'!Feuil1.LIVRABLE_Importer"
+
+    Set shp = Me.Shapes.AddShape(msoShapeRoundedRectangle, Me.Range("D2").Left, Me.Range("D2").Top, 120, 26)
+    shp.name = "btnTrierLIV"
+    shp.TextFrame2.TextRange.Characters.Text = "Trier"
+    shp.OnAction = "'" & ThisWorkbook.name & "'!Feuil1.LIVRABLE_Trier"
+End Sub
+
+'---- Double-clic : pickers ISSUE (J) / STATE (K) ------------------------------
+Private Sub Worksheet_BeforeDoubleClick(ByVal Target As Range, Cancel As Boolean)
+    On Error GoTo Fin
+    If Target.Row >= 4 Then
+        Select Case Target.Column
+            Case 10
+                Cancel = True
+                modPickers.ShowIssuePickerAtCell Target
+            Case 11
+                Cancel = True
+                modPickers.ShowStatePickerAtCell Target
+        End Select
+    End If
+Fin:
+End Sub
+
+'--- FULL-ROW PASTE HEALER (sans AUCUNE DV) -----------------------------------
+Private Sub HealFullRowPaste(ByVal pasted As Range)
+    Dim ws As Worksheet: Set ws = Me
+    Dim r1 As Long, r2 As Long
+    Dim prevEE As Boolean, prevSU As Boolean
+
+    r1 = pasted.Row
+    r2 = pasted.Row + pasted.Rows.Count - 1
+
+    prevEE = Application.EnableEvents: Application.EnableEvents = False
+    prevSU = Application.ScreenUpdating: Application.ScreenUpdating = False
+    On Error Resume Next
+
+    ws.Range(ws.Cells(r1, 1), ws.Cells(r2, 13)).Validation.Delete
+    ws.Range(ws.Cells(r1, 14), ws.Cells(r2, ws.Columns.Count)).Clear
+
+    With ws.Range(ws.Cells(r1, 2), ws.Cells(r2, 5)) ' B:E
+        .NumberFormat = "@"
+        .HorizontalAlignment = xlCenter
+        .VerticalAlignment = xlCenter
+    End With
+    ws.Range(ws.Cells(r1, 1), ws.Cells(r2, 1)).HorizontalAlignment = xlCenter   ' A
+    ws.Range(ws.Cells(r1, 6), ws.Cells(r2, 6)).HorizontalAlignment = xlCenter   ' F
+    ws.Range(ws.Cells(r1, 8), ws.Cells(r2, 13)).HorizontalAlignment = xlCenter  ' H..M
+
+    NormalizeNumberColE
+
+    EnsureMfcWatch ws
+    ApplyMfcEffects_ForSheet "LIVRABLE"
+
+    Application.ScreenUpdating = prevSU
+    Application.EnableEvents = prevEE
+End Sub
+
+'==================== INIT VISUELLE ===========================================
+Public Sub LIVRABLE_Init600()
+    Dim ws As Worksheet: Set ws = Me
+    Dim r As Range
+
+    Application.ScreenUpdating = False
+    Application.EnableEvents = False
+
+    Set r = ws.Range(ws.Cells(FIRST_DATA_ROW, 2), ws.Cells(INIT_LAST_ROW, 5)) ' B:E
+    r.NumberFormat = "@"
+    r.HorizontalAlignment = xlCenter
+    r.VerticalAlignment = xlCenter
+
+    ws.Range(ws.Cells(FIRST_DATA_ROW, 1), ws.Cells(INIT_LAST_ROW, 1)).HorizontalAlignment = xlCenter  ' A
+    ws.Range(ws.Cells(FIRST_DATA_ROW, 6), ws.Cells(INIT_LAST_ROW, 6)).HorizontalAlignment = xlCenter  ' F
+    ws.Range(ws.Cells(FIRST_DATA_ROW, 8), ws.Cells(INIT_LAST_ROW, 13)).HorizontalAlignment = xlCenter ' H..M
+
+    Format_LIVRABLE
+    ApplyMfcEffects_ForSheet "LIVRABLE"
+
+    Application.EnableEvents = True
+    Application.ScreenUpdating = True
+End Sub
+
+####################################################################################################
+# MODULE 05: Feuil4
+# Source offset in VBA stream: 827
+####################################################################################################
+Attribute VB_Name = "Feuil4"
+Attribute VB_Base = "0{00020820-0000-0000-C000-000000000046}"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = True
+Attribute VB_TemplateDerived = False
+Attribute VB_Customizable = True
+
+####################################################################################################
+# MODULE 06: UserForm1
+# Source offset in VBA stream: 14822
+####################################################################################################
+Attribute VB_Name = "UserForm1"
+Attribute VB_Base = "0{BD1BB649-9F2D-49D0-86A1-55D03B6A77A3}{12E28861-60A7-4B7B-AFB9-375553B356A3}"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+Attribute VB_TemplateDerived = False
+Attribute VB_Customizable = False
+Option Explicit
+
+'================= INIT =================
+Private Sub UserForm_Initialize()
+    Dim wb As Workbook
+    Dim foundIdx As Long: foundIdx = -1
+    Dim selWB As Workbook
+
+    ' -- Liste des Doc registers (tous les .xlsm ouverts)
+    With Me.ListBox2
+        .Clear
+        .ColumnCount = 2
+        .ColumnWidths = "220 pt;420 pt"
+        .MultiSelect = fmMultiSelectSingle
+
+        For Each wb In Application.Workbooks
+            If LCase$(Right$(wb.name, 5)) = ".xlsm" Then
+                .AddItem wb.name
+                .List(.ListCount - 1, 1) = wb.FullName
+            End If
+        Next wb
+    End With
+
+    ' -- Si une sélection existe sur LIVRABLE, on présélectionne son classeur
+    Set selWB = GetSelectionWorkbook()
+    If Not selWB Is Nothing Then
+        foundIdx = FindWbInListBox2(selWB)
+    End If
+    ' sinon on tente l'ActiveWorkbook
+    If foundIdx < 0 And Not ActiveWorkbook Is Nothing Then
+        foundIdx = FindWbInListBox2(ActiveWorkbook)
+    End If
+
+    If foundIdx >= 0 Then
+        Me.ListBox2.ListIndex = foundIdx
+    ElseIf Me.ListBox2.ListCount > 0 Then
+        Me.ListBox2.ListIndex = 0
+    End If
+
+    ' -- ENTREPRISES
+    With Me.ListBox1
+        .Clear
+        .ColumnCount = 2
+        .ColumnWidths = "140 pt;140 pt"
+        .MultiSelect = fmMultiSelectMulti
+    End With
+
+    LoadEnterprisesFromSelectedWB
+End Sub
+
+' Quand on change de Doc register -> recharger les entreprises
+Private Sub ListBox2_Click()
+    LoadEnterprisesFromSelectedWB
+End Sub
+
+' Double-clic sur un classeur = lancer
+Private Sub ListBox2_DblClick(ByVal Cancel As MSForms.ReturnBoolean)
+    cmdGo_Click
+End Sub
+
+'================= DIFFUSION =================
+Private Sub cmdGo_Click()
+    RunDiffusion
+End Sub
+
+Private Sub CommandButton1_Click()
+    RunDiffusion
+End Sub
+
+Private Sub RunDiffusion()
+    Const FIRST_DATA_ROW As Long = 4
+
+    Dim wb As Workbook, dc As Worksheet, dif As Worksheet
+    Dim sel As Range
+    Dim rowKeys As Object, rowNum As Variant
+    Dim ents As New Collection, ent As Variant
+    Dim i As Long, nextRow As Long
+    Dim onlyBE As Boolean, hadMissing As Boolean
+    Dim ISS As String
+    Dim selWB As Workbook
+    Dim confirmMsg As String, resp As VbMsgBoxResult
+
+    ' --- contrôle de la sélection en amont : doit être sur LIVRABLE ---
+    Set selWB = GetSelectionWorkbook()
+    If selWB Is Nothing Then
+        MsgBox "Sélectionnez d'abord des lignes sur 'LIVRABLE'.", vbExclamation
+        Exit Sub
+    End If
+
+    Set sel = Selection
+    Set dc = sel.Parent   ' Feuille contenant la sélection (doit être LIVRABLE)
+
+    ' --- NE PRENDRE QUE LES LIGNES UTILISÉES ET VISIBLES DE LA SÉLECTION ---
+    Dim lastDataRow As Long
+    Dim targetRows As Range, visRows As Range, cell As Range
+
+    lastDataRow = dc.Cells(dc.Rows.Count, 1).End(xlUp).Row
+    If lastDataRow < FIRST_DATA_ROW Then
+        MsgBox "Rien à diffuser (pas de données).", vbInformation
+        Exit Sub
+    End If
+
+    Set targetRows = Intersect(sel.EntireRow, dc.Range(dc.Rows(FIRST_DATA_ROW), dc.Rows(lastDataRow)))
+    If targetRows Is Nothing Then
+        MsgBox "La sélection ne recouvre aucune ligne de données.", vbInformation
+        Exit Sub
+    End If
+
+    On Error Resume Next
+    Set visRows = targetRows.SpecialCells(xlCellTypeVisible)
+    On Error GoTo 0
+    If visRows Is Nothing Then
+        MsgBox "La sélection ne contient aucune ligne visible.", vbInformation
+        Exit Sub
+    End If
+
+    ' --- figer les lignes visibles (indices) AVANT de toucher aux filtres/masques ---
+    Set rowKeys = CreateObject("Scripting.Dictionary")
+    For Each cell In Intersect(visRows, dc.Columns(1)).Cells
+        rowKeys(CStr(cell.Row)) = True
+    Next cell
+
+    If rowKeys.Count = 0 Then
+        MsgBox "Rien de visible à diffuser.", vbInformation
+        Exit Sub
+    End If
+
+    If rowKeys.Count > 5000 Then
+        If MsgBox("Vous avez sélectionné " & rowKeys.Count & " lignes. Continuer ?", _
+                  vbQuestion + vbYesNo, "Sélection volumineuse") <> vbYes Then Exit Sub
+    End If
+
+    ' --- classeur choisi dans ListBox2 ---
+    If Me.ListBox2.ListIndex < 0 Then
+        MsgBox "Sélectionnez un Doc register (classeur) dans la liste.", vbExclamation
+        Exit Sub
+    End If
+    Set wb = GetWorkbookByFullName(Me.ListBox2.List(Me.ListBox2.ListIndex, 1))
+    If wb Is Nothing Then
+        MsgBox "Le classeur sélectionné est introuvable (fermé ?).", vbCritical
+        Exit Sub
+    End If
+    If Not wb Is selWB Then
+        MsgBox "Doc register sélectionné non correspondant.", vbExclamation
+        Exit Sub
+    End If
+
+    ' --- entreprises sélectionnées ---
+    For i = 0 To Me.ListBox1.ListCount - 1
+        If Me.ListBox1.Selected(i) Then ents.Add Me.ListBox1.List(i, 0)
+    Next i
+    If ents.Count = 0 Then
+        MsgBox "Sélectionnez au moins une ENTREPRISE.", vbInformation
+        Exit Sub
+    End If
+
+    ' --- feuille DIFFUSION ---
+    On Error Resume Next
+    Set dif = wb.Worksheets("DIFFUSION")
+    On Error GoTo 0
+    If dif Is Nothing Then
+        MsgBox "Feuille 'DIFFUSION' manquante dans " & wb.name & ".", vbCritical
+        Exit Sub
+    End If
+
+    ' --- message de confirmation : lister UNIQUEMENT les lignes visibles ---
+    confirmMsg = ""
+    For Each rowNum In rowKeys.Keys
+        confirmMsg = confirmMsg & "- " & CStr(dc.Cells(CLng(rowNum), 7).Value) & vbCrLf
+    Next rowNum
+
+    resp = MsgBox( _
+        "Validez-vous :" & vbCrLf & confirmMsg & vbCrLf & _
+        "Doc register correspondant : " & wb.name & " ?", _
+        vbQuestion + vbYesNo, _
+        "Confirmation diffusion" _
+    )
+    If resp <> vbYes Then Exit Sub
+
+    ' --- ISSUE ---
+    ISS = Application.InputBox(Prompt:="IFI / IFQ / IFS / IFC", Title:="ISSUE", Default:="IFI", Type:=2)
+    If ISS = "False" Then Exit Sub
+
+    ' --- DÉFILTRE/DÉMASQUE TEMPORAIREMENT (comme à l'import) ---
+    Dim hadFilters As Boolean
+    hadFilters = False
+    On Error Resume Next
+    ' Les helpers existent déjà dans modSheetScopedUI
+    hadFilters = modSheetScopedUI.HasFiltersOrHidden(dc)
+    If hadFilters Then modSheetScopedUI.UnfilterAndUnhide dc   ' ShowAllData/AutoFilterMode=False + Rows.Hidden=False
+    On Error GoTo 0
+    ' (référence: ClearFiltersLIVRABLE/UnfilterAndUnhide & Restore_LIVRABLE_Filters)
+
+    ' --- exécution allégée ---
+    Dim prevCalc As XlCalculation
+    Dim prevEvents As Boolean
+    Dim prevScreen As Boolean
+    prevCalc = Application.Calculation
+    prevEvents = Application.EnableEvents
+    prevScreen = Application.ScreenUpdating
+    Application.ScreenUpdating = False
+    Application.Calculation = xlCalculationManual
+    Application.EnableEvents = False
+
+    On Error GoTo CleanFail
+
+    nextRow = dif.Cells(dif.Rows.Count, 1).End(xlUp).Row + 1
+    If nextRow < 3 Then nextRow = 3
+    hadMissing = False
+
+    ' --- DIFFUSER (sur la base des lignes "visibles" figées) ---
+    For Each rowNum In rowKeys.Keys
+        Dim rr As Long
+        rr = CLng(rowNum)
+
+        ' REV=H (8) et DATE=I (9) exigées
+        If CStr(dc.Cells(rr, 8).Value) <> "" And CStr(dc.Cells(rr, 9).Value) <> "" Then
+            Dim newState As String
+            onlyBE = True
+
+            For Each ent In ents
+                If UCase$(CStr(ent)) <> "BE SNF" Then onlyBE = False
+
+                With dif
+                    .Cells(nextRow, 1).Value = nextRow - 2
+                    .Cells(nextRow, 2).Value = dc.Cells(rr, 2).Value
+                    .Cells(nextRow, 3).Value = dc.Cells(rr, 1).Value
+                    .Cells(nextRow, 4).Value = dc.Cells(rr, 8).Value
+                    .Cells(nextRow, 5).Value = ent
+                    .Cells(nextRow, 6).Value = Application.userName
+                    .Cells(nextRow, 7).Value = Date
+                    .Cells(nextRow, 8).Value = ISS
+                End With
+                nextRow = nextRow + 1
+            Next ent
+
+            newState = IIf(onlyBE, "T-BE", "T")
+            If CStr(dc.Cells(rr, 11).Value) <> newState Then
+                Module1.SetStateWithLog dc, rr, newState
+            End If
+        Else
+            hadMissing = True
+        End If
+    Next rowNum
+
+    If hadMissing Then
+        MsgBox "Certaines lignes n'ont pas été diffusées : renseignez REV (H) et DATE (I).", vbExclamation
+    End If
+
+    ' --- Rafraîchir les effets MFC (STATE/DRAWING, zébrage, etc.) ---
+    On Error Resume Next
+    ApplyMfcEffects_ForSheet "LIVRABLE"
+    On Error GoTo 0
+
+CleanExit:
+    Application.EnableEvents = prevEvents
+    Application.Calculation = prevCalc
+    Application.ScreenUpdating = prevScreen
+
+    ' --- Restaurer l'état filtres/masques si on l'a modifié ---
+    On Error Resume Next
+    If hadFilters Then Restore_LIVRABLE_Filters
+    On Error GoTo 0
+
+    ' --- Rebuild reports (tolérant aux 2 signatures) ---
+    On Error Resume Next
+    Application.Run "'" & wb.name & "'!ThisWorkbook.RebuildAllReportsPublic"
+    If Err.Number <> 0 Then
+        Err.Clear
+        Application.Run "'" & wb.name & "'!RebuildAllReportsPublic"
+    End If
+    On Error GoTo 0
+
+    Unload Me
+    modRuntime.PostOp_Reset        ' remise à plat runtime
+    Exit Sub
+
+CleanFail:
+    Application.EnableEvents = prevEvents
+    Application.Calculation = prevCalc
+    Application.ScreenUpdating = prevScreen
+
+    ' Restaurer l'état filtres/masques si modifié
+    On Error Resume Next
+    If hadFilters Then Restore_LIVRABLE_Filters
+    On Error GoTo 0
+
+    MsgBox "Erreur durant la diffusion : " & Err.Description, vbCritical
+    Resume CleanExit
+End Sub
+
+'================= CHARGE ENTREPRISES (depuis ANX du WB choisi) =================
+Private Sub LoadEnterprisesFromSelectedWB()
+    Dim wb As Workbook, sh As Worksheet, rng As Range, r As Range
+    Dim full As String
+
+    Me.ListBox1.Clear
+    If Me.ListBox2.ListIndex < 0 Then Exit Sub
+
+    full = Me.ListBox2.List(Me.ListBox2.ListIndex, 1)
+    Set wb = GetWorkbookByFullName(full)
+    If wb Is Nothing Then Exit Sub
+
+    On Error Resume Next
+    Set sh = wb.Worksheets("ANX")
+    Set rng = sh.Range("ANX_ENTREPRISE")
+    On Error GoTo 0
+    If rng Is Nothing Then Exit Sub
+
+    For Each r In rng.Cells
+        Me.ListBox1.AddItem CStr(r.Value)                                           ' ENTREPRISE
+        Me.ListBox1.List(Me.ListBox1.ListCount - 1, 1) = CStr(r.Offset(0, 1).Value) ' ACTIVITÉ
+    Next r
+End Sub
+
+'================= UTIL =================
+' renvoie le Workbook de la sélection SI elle est sur LIVRABLE, sinon Nothing
+Private Function GetSelectionWorkbook() As Workbook
+    On Error Resume Next
+    If TypeName(Selection) = "Range" Then
+        If UCase$(Selection.Parent.name) = "LIVRABLE" Then
+            Set GetSelectionWorkbook = Selection.Parent.Parent
+        End If
+    End If
+    On Error GoTo 0
+End Function
+
+' trouve l'index d'un classeur (par FullName) dans ListBox2, -1 si absent
+Private Function FindWbInListBox2(ByVal wb As Workbook) As Long
+    Dim i As Long
+    FindWbInListBox2 = -1
+    If wb Is Nothing Then Exit Function
+    For i = 0 To Me.ListBox2.ListCount - 1
+        If StrComp(Me.ListBox2.List(i, 1), wb.FullName, vbTextCompare) = 0 Then
+            FindWbInListBox2 = i
+            Exit Function
+        End If
+    Next i
+End Function
+
+Private Function GetWorkbookByFullName(ByVal full As String) As Workbook
+    Dim wb As Workbook
+    For Each wb In Application.Workbooks
+        If Len(wb.FullName) > 0 Then
+            If StrComp(wb.FullName, full, vbTextCompare) = 0 Then
+                Set GetWorkbookByFullName = wb
+                Exit Function
+            End If
+        End If
+        If StrComp(wb.name, full, vbTextCompare) = 0 Then
+            Set GetWorkbookByFullName = wb
+            Exit Function
+        End If
+    Next wb
+End Function
+
+####################################################################################################
+# MODULE 07: Feuil3
+# Source offset in VBA stream: 827
+####################################################################################################
+Attribute VB_Name = "Feuil3"
+Attribute VB_Base = "0{00020820-0000-0000-C000-000000000046}"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = True
+Attribute VB_TemplateDerived = False
+Attribute VB_Customizable = True
+
+####################################################################################################
+# MODULE 08: Feuil7
+# Source offset in VBA stream: 827
+####################################################################################################
+Attribute VB_Name = "Feuil7"
+Attribute VB_Base = "0{00020820-0000-0000-C000-000000000046}"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = True
+Attribute VB_TemplateDerived = False
+Attribute VB_Customizable = True
+
+####################################################################################################
+# MODULE 09: UserForm3
+# Source offset in VBA stream: 959
+####################################################################################################
+Attribute VB_Name = "UserForm3"
+Attribute VB_Base = "0{0310B5D5-2FE0-4D8D-894B-BAEEEBD41F8A}{268CC280-23E5-42E9-8F15-6C7B979FCE41}"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+Attribute VB_TemplateDerived = False
+Attribute VB_Customizable = False
+
+####################################################################################################
+# MODULE 10: UserForm2
+# Source offset in VBA stream: 4385
+####################################################################################################
+Attribute VB_Name = "UserForm2"
+Attribute VB_Base = "0{3D33B4BA-E0AF-4AE6-B595-9E2042BEAC0B}{4BF41709-2698-4DBB-9A1E-55F3A26284A2}"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+Attribute VB_TemplateDerived = False
+Attribute VB_Customizable = False
+Option Explicit
+
+Private Sub UserForm_Initialize()
+    Dim dif As Worksheet
+    Dim c As Range
+    Dim d As Object            ' entreprise -> nb docs
+    Dim i As Long
+    On Error GoTo Fin
+
+    Set dif = ThisWorkbook.Worksheets("DIFFUSION")
+    Set d = CreateObject("Scripting.Dictionary")
+
+    ' Compte les documents par ENTREPRISE pour lesquels le n° BDD est vide
+    For Each c In dif.Range("DIFF_DOC")
+        If c.Offset(0, 6).Value = "" Then           ' colonne "BDD" vide
+            If Not d.Exists(c.Offset(0, 2).Value) Then d.Add c.Offset(0, 2).Value, 0
+            d(c.Offset(0, 2).Value) = d(c.Offset(0, 2).Value) + 1
+        End If
+    Next c
+
+    With Me.ListBox1
+        .Clear
+        .ColumnCount = 2
+        .ColumnWidths = "140 pt;90 pt"
+        .MultiSelect = fmMultiSelectMulti
+
+        For Each c In dif.Range("DIFF_DOC") ' juste pour forcer l'ordre d'apparition si besoin
+        Next c
+
+        ' Remplit la ListBox : col0 = ENTREPRISE, col1 = "x Documents"
+        For i = 0 To d.Count - 1
+            .AddItem d.Keys()(i)
+            .List(.ListCount - 1, 1) = CStr(d.items()(i)) & " Documents"
+        Next i
+    End With
+
+Fin:
+End Sub
+
+
+Private Sub CommandButton1_Click()
+    On Error GoTo MyErr
+
+    Dim dif As Worksheet
+    Dim c As Range
+    Dim maxIdx As Long          ' max du numéro BDD existant
+    Dim i As Long, j As Long
+    Dim valNum As Variant
+    Dim entreprise As String
+
+    Set dif = ThisWorkbook.Worksheets("DIFFUSION")
+
+    Application.Calculation = xlManual
+
+    ' 1) Cherche le BDD max actuel ("BDD0001", "BDD0002", ...)
+    maxIdx = 0
+    For Each c In dif.Range("DIFF_DOC")
+        If Left$(UCase$(CStr(c.Offset(0, 6).Value)), 3) = "BDD" Then
+            valNum = Replace$(UCase$(CStr(c.Offset(0, 6).Value)), "BDD", "")
+            If IsNumeric(valNum) Then
+                If CLng(valNum) > maxIdx Then maxIdx = CLng(valNum)
+            End If
+        End If
+    Next c
+
+    ' 2) Attribue des n° BDD aux entreprises sélectionnées
+    j = 0
+    For i = 0 To Me.ListBox1.ListCount - 1
+        If Me.ListBox1.Selected(i) Then
+            j = j + 1
+            entreprise = CStr(Me.ListBox1.List(i, 0))  ' 1ère colonne
+
+            For Each c In dif.Range("DIFF_DOC")
+                If c.Offset(0, 2).Value = entreprise And c.Offset(0, 6).Value = "" Then
+                    c.Offset(0, 6).Value = "BDD" & Format$(maxIdx + j, "0000")
+                End If
+            Next c
+        End If
+    Next i
+
+    Application.Calculation = xlAutomatic
+    Unload Me
+    Exit Sub
+
+MyErr:
+    Application.Calculation = xlAutomatic
+    Unload Me
+End Sub
+
+####################################################################################################
+# MODULE 11: Feuil5
+# Source offset in VBA stream: 827
+####################################################################################################
+Attribute VB_Name = "Feuil5"
+Attribute VB_Base = "0{00020820-0000-0000-C000-000000000046}"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = True
+Attribute VB_TemplateDerived = False
+Attribute VB_Customizable = True
+
+####################################################################################################
+# MODULE 12: Feuil11
+# Source offset in VBA stream: 827
+####################################################################################################
+Attribute VB_Name = "Feuil11"
+Attribute VB_Base = "0{00020820-0000-0000-C000-000000000046}"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = True
+Attribute VB_TemplateDerived = False
+Attribute VB_Customizable = True
+
+####################################################################################################
+# MODULE 13: Feuil6
+# Source offset in VBA stream: 827
+####################################################################################################
+Attribute VB_Name = "Feuil6"
+Attribute VB_Base = "0{00020820-0000-0000-C000-000000000046}"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = True
+Attribute VB_TemplateDerived = False
+Attribute VB_Customizable = True
+
+####################################################################################################
+# MODULE 14: Feuil8
+# Source offset in VBA stream: 827
+####################################################################################################
+Attribute VB_Name = "Feuil8"
+Attribute VB_Base = "0{00020820-0000-0000-C000-000000000046}"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = True
+Attribute VB_TemplateDerived = False
+Attribute VB_Customizable = True
+
+####################################################################################################
+# MODULE 15: Feuil9
+# Source offset in VBA stream: 827
+####################################################################################################
+Attribute VB_Name = "Feuil9"
+Attribute VB_Base = "0{00020820-0000-0000-C000-000000000046}"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = True
+Attribute VB_TemplateDerived = False
+Attribute VB_Customizable = True
+
+####################################################################################################
+# MODULE 16: Feuil10
+# Source offset in VBA stream: 827
+####################################################################################################
+Attribute VB_Name = "Feuil10"
+Attribute VB_Base = "0{00020820-0000-0000-C000-000000000046}"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = True
+Attribute VB_TemplateDerived = False
+Attribute VB_Customizable = True
+
+####################################################################################################
+# MODULE 17: ModuleInsertRow
+# Source offset in VBA stream: 4728
+####################################################################################################
+Attribute VB_Name = "ModuleInsertRow"
+'======================  ModuleInsertRows  ======================
+Option Explicit
+
+Public Sub InsertRowsBelow()
+    Const FIRST_DATA_ROW As Long = 4
+
+    Dim ws As Worksheet
+    Dim r As Long, howMany As Variant
+    Dim prevEE As Boolean, prevSU As Boolean
+    Dim hadFilters As Boolean
+
+    On Error GoTo Finally
+
+    If TypeName(Selection) <> "Range" Then GoTo Finally
+    Set ws = ActiveSheet
+    If UCase$(ws.name) <> "LIVRABLE" Then GoTo Finally
+
+    ' 0) Défiltrer/démasquer TEMPORAIREMENT si besoin (sans bloquer)
+    hadFilters = modSheetScopedUI.HasFiltersOrHidden(ws)
+    If hadFilters Then modSheetScopedUI.UnfilterAndUnhide ws
+
+    ' 1) Ligne de référence
+    r = Application.Max(FIRST_DATA_ROW, Selection.Row)
+
+    ' 2) Demande du nombre
+    howMany = Application.InputBox("Nombre de lignes à insérer sous la ligne " & r & " ?", _
+                                   "Insertion de lignes", 1, Type:=1)
+    If VarType(howMany) = vbBoolean Then GoTo Finally
+    If CLng(howMany) <= 0 Then GoTo Finally
+
+    ' 3) Insérer + format standard
+    prevEE = Application.EnableEvents: Application.EnableEvents = False
+    prevSU = Application.ScreenUpdating: Application.ScreenUpdating = False
+
+    ws.Rows(r + 1 & ":" & r + CLng(howMany)).Insert Shift:=xlDown
+
+    With ws
+        ' B:E en texte + centrés
+        .Range(.Cells(r + 1, 2), .Cells(r + CLng(howMany), 5)).NumberFormat = "@"
+        .Range(.Cells(r + 1, 2), .Cells(r + CLng(howMany), 5)).HorizontalAlignment = xlCenter
+        .Range(.Cells(r + 1, 2), .Cells(r + CLng(howMany), 5)).VerticalAlignment = xlCenter
+        ' A, F, H..M centrés
+        .Range(.Cells(r + 1, 1), .Cells(r + CLng(howMany), 1)).HorizontalAlignment = xlCenter
+        .Range(.Cells(r + 1, 6), .Cells(r + CLng(howMany), 6)).HorizontalAlignment = xlCenter
+        .Range(.Cells(r + 1, 8), .Cells(r + CLng(howMany), 13)).HorizontalAlignment = xlCenter
+    End With
+
+    ' 4) Rafraîchis
+    On Error Resume Next
+    Format_LIVRABLE
+    ApplyMfcEffects_ForSheet "LIVRABLE"
+    On Error GoTo Finally
+
+    Application.ScreenUpdating = prevSU
+    Application.EnableEvents = prevEE
+
+Finally:
+    On Error Resume Next
+    Application.EnableEvents = True
+    Application.ScreenUpdating = True
+    ' <<< RESTAURE le filtre si on l’avait retiré >>>
+    If hadFilters Then Restore_LIVRABLE_Filters
+    modRuntime.PostOp_Reset
+End Sub
+
+####################################################################################################
+# MODULE 18: Feuil13
+# Source offset in VBA stream: 827
+####################################################################################################
+Attribute VB_Name = "Feuil13"
+Attribute VB_Base = "0{00020820-0000-0000-C000-000000000046}"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = True
+Attribute VB_TemplateDerived = False
+Attribute VB_Customizable = True
+
+####################################################################################################
+# MODULE 19: Module2
+# Source offset in VBA stream: 11459
+####################################################################################################
+Attribute VB_Name = "Module2"
+Option Explicit
+
+Private Const DEST_SHEET As String = "LIGNES"
+Private Const START_ROW As Long = 5
+
+'========================
+' NETTOYAGE (Bouton 1)
+'========================
+Public Sub Nettoyage_List_of_line()
+    Dim ws As Worksheet
+    On Error Resume Next
+    Set ws = ThisWorkbook.Worksheets(DEST_SHEET)
+    On Error GoTo 0
+    If ws Is Nothing Then
+        MsgBox "Feuille '" & DEST_SHEET & "' introuvable.", vbCritical
+        Exit Sub
+    End If
+
+    Application.ScreenUpdating = False
+    Application.EnableEvents = False
+
+    ' Efface données + formats à partir de la ligne 5
+    ws.Rows(START_ROW & ":" & ws.Rows.Count).Clear
+
+    ' Supprime les images/formes situées à partir de la ligne 5
+    Dim i As Long, tlr As Long, brr As Long
+    For i = ws.Shapes.Count To 1 Step -1
+        With ws.Shapes(i)
+            On Error Resume Next
+            tlr = .TopLeftCell.Row
+            brr = .BottomRightCell.Row
+            On Error GoTo 0
+            If tlr >= START_ROW Or brr >= START_ROW Then .Delete
+        End With
+    Next i
+
+    Application.EnableEvents = True
+    Application.ScreenUpdating = True
+End Sub
+
+'========================
+' IMPORT (Bouton 2)
+'========================
+Public Sub Import_List_of_line()
+    Dim wsDest As Worksheet
+    On Error Resume Next
+    Set wsDest = ThisWorkbook.Worksheets(DEST_SHEET)
+    On Error GoTo 0
+    If wsDest Is Nothing Then
+        MsgBox "Feuille '" & DEST_SHEET & "' introuvable.", vbCritical
+        Exit Sub
+    End If
+
+    Dim fd As FileDialog, fPath As String
+    Set fd = Application.FileDialog(msoFileDialogFilePicker)
+    With fd
+        .Title = "Ouvrir – fichier à importer"
+        .AllowMultiSelect = False
+        .Filters.Clear
+        .Filters.Add "Classeur Excel", "*.xlsx;*.xlsm;*.xlsb;*.xls"
+        If .Show <> -1 Then Exit Sub
+        fPath = .SelectedItems(1)
+    End With
+
+    Dim wbSrc As Workbook, wsSrc As Worksheet
+    Application.ScreenUpdating = False
+    Application.EnableEvents = False
+    Application.Calculation = xlCalculationManual
+
+    On Error GoTo SafeExit
+    Set wbSrc = Workbooks.Open(Filename:=fPath, ReadOnly:=True, UpdateLinks:=False)
+
+    ' Utilise la feuille "LIGNES" si elle existe, sinon la première feuille du fichier source
+    If SheetExists(wbSrc, DEST_SHEET) Then
+        Set wsSrc = wbSrc.Worksheets(DEST_SHEET)
+    Else
+        Set wsSrc = wbSrc.Worksheets(1)
+    End If
+
+    ' Nettoyage de la zone cible avant l'import
+    Nettoyage_List_of_line
+
+    ' Détermine la zone source (depuis la ligne 1)
+    Dim rngSrc As Range, rngDest As Range, nRows As Long, nCols As Long
+    Set rngSrc = wsSrc.UsedRange
+    If rngSrc Is Nothing Then GoTo SafeExit
+
+    nRows = rngSrc.Rows.Count
+    nCols = rngSrc.Columns.Count
+    Set rngDest = wsDest.Cells(START_ROW, 1).Resize(nRows, nCols)
+
+    ' Import "propre" : valeurs brutes (évite conversions implicites)
+    rngDest.Value2 = rngSrc.Value2
+
+    ' (Optionnel) Recalage de hauteur de lignes selon la source
+    Dim r As Long
+    For r = 1 To nRows
+        wsDest.Rows(START_ROW + r - 1).RowHeight = wsSrc.Rows(r).RowHeight
+    Next r
+
+    ' Par sécurité : casser toute fusion potentielle
+    On Error Resume Next
+    rngDest.UnMerge
+    On Error GoTo 0
+
+    ' >>> AutoFit des colonnes avant le contrôle des en-têtes <<<
+    rngDest.EntireColumn.AutoFit
+
+    ' --- OPTION B + repérage dynamique du libellé "DATE" en col. N ---
+    Dim srcDateRow As Long, dstDateRow As Long
+    srcDateRow = FindHeaderRowN(wsSrc, "DATE", 1, 50)
+    If srcDateRow > 0 Then
+        ' La ligne destination est décalée de (START_ROW - 1) car on colle depuis A5
+        dstDateRow = START_ROW - 1 + srcDateRow
+        WriteDateDMY wsSrc.Cells(srcDateRow, "O"), wsDest.Cells(dstDateRow, "O")
+    End If
+
+    ' Contrôle des en-têtes (laisse tel quel si tu veux ce contrôle strict)
+    If Not HeadersOK(wsDest) Then
+        MsgBox "Contenu mal importé", vbExclamation, "Contrôle d'import"
+    End If
+
+SafeExit:
+    If Not wbSrc Is Nothing Then wbSrc.Close SaveChanges:=False
+    Application.Calculation = xlCalculationAutomatic
+    Application.EnableEvents = True
+    Application.ScreenUpdating = True
+End Sub
+
+'========================
+' UTILITAIRES
+'========================
+Private Function SheetExists(wb As Workbook, name As String) As Boolean
+    Dim ws As Worksheet
+    On Error Resume Next
+    Set ws = wb.Worksheets(name)
+    SheetExists = Not ws Is Nothing
+    Set ws = Nothing
+    On Error GoTo 0
+End Function
+
+Private Function EqTxt(a As Variant, b As String) As Boolean
+    ' Compare en ignorant casse et espaces autour, normalise espaces insécables
+    Dim sA As String
+    sA = CStr(a)
+    sA = Replace(sA, ChrW(160), " ")
+    b = Replace(b, ChrW(160), " ")
+    EqTxt = (StrComp(Trim$(sA), Trim$(b), vbTextCompare) = 0)
+End Function
+
+Private Function HeadersOK(ws As Worksheet) As Boolean
+    HeadersOK = EqTxt(ws.Range("N6").Value, "N°") _
+            And EqTxt(ws.Range("N7").Value, "DATE") _
+            And EqTxt(ws.Range("N8").Value, "REV") _
+            And EqTxt(ws.Range("N9").Value, "Report based on :")
+End Function
+
+'--- Cherche la ligne du libellé en col. N, entre topRow et bottomRow ---
+Private Function FindHeaderRowN(ws As Worksheet, ByVal headerText As String, _
+                                ByVal topRow As Long, ByVal bottomRow As Long) As Long
+    Dim r As Long
+    FindHeaderRowN = 0
+    If bottomRow > ws.Rows.Count Then bottomRow = ws.Rows.Count
+    For r = topRow To bottomRow
+        If EqTxt(ws.Cells(r, "N").Value, headerText) Then
+            FindHeaderRowN = r
+            Exit Function
+        End If
+    Next r
+End Function
+
+'--- Ecrit une vraie date au format JJ/MM/AAAA, depuis une cellule source ---
+Private Sub WriteDateDMY(srcCell As Range, destCell As Range)
+    Dim v As Variant, s As String, d As Variant
+    destCell.NumberFormat = "dd/mm/yyyy"
+    v = srcCell.Value2
+
+    If IsDate(v) Then
+        destCell.Value = CDate(v)
+    Else
+        s = CStr(srcCell.Text)
+        d = ParseDMYFromText(s)
+        If IsDate(d) Then
+            destCell.Value = d
+        Else
+            ' si non convertible, on pose le texte tel quel (et format texte)
+            destCell.NumberFormat = "@"
+            destCell.Value = s
+        End If
+    End If
+End Sub
+
+'--- Parse "jj/mm/aaaa" (ou avec -, .) de façon robuste, renvoie Variant(Date) ou Empty ---
+Private Function ParseDMYFromText(ByVal s As String) As Variant
+    Dim p() As String, jj As Long, mm As Long, aa As Long
+    s = Trim$(Replace(Replace(Replace(s, ChrW(160), " "), ".", "/"), "-", "/"))
+    If InStr(1, s, "/", vbTextCompare) = 0 Then Exit Function
+    p = Split(s, "/")
+    If UBound(p) < 2 Then Exit Function
+
+    jj = val(p(0)): mm = val(p(1)): aa = val(p(2))
+    If aa < 100 Then aa = 2000 + aa ' 25 -> 2025 (ajuste si besoin)
+
+    If jj >= 1 And jj <= 31 And mm >= 1 And mm <= 12 And aa >= 1900 And aa <= 9999 Then
+        On Error Resume Next
+        ParseDMYFromText = DateSerial(aa, mm, jj)
+        On Error GoTo 0
+    End If
+End Function
+
+'========================
+' (Optionnel) Installer deux boutons sur la feuille "LIGNES"
+'========================
+Public Sub Installer_Boutons_LIGNES()
+    Dim ws As Worksheet, shp As Shape
+
+    On Error Resume Next
+    Set ws = ThisWorkbook.Worksheets(DEST_SHEET)
+    On Error GoTo 0
+    If ws Is Nothing Then
+        MsgBox "Feuille '" & DEST_SHEET & "' introuvable.", vbCritical
+        Exit Sub
+    End If
+
+    ' Supprime anciens boutons s'ils existent
+    On Error Resume Next
+    ws.Shapes("btnNettoyageListOfLine").Delete
+    ws.Shapes("btnImportListOfLine").Delete
+    On Error GoTo 0
+
+    ' Bouton Nettoyage
+    Set shp = ws.Shapes.AddShape(msoShapeRoundedRectangle, ws.Range("B2").Left, ws.Range("B2").Top, 180, 28)
+    shp.name = "btnNettoyageListOfLine"
+    shp.TextFrame2.TextRange.Characters.Text = "Nettoyage List of line"
+    shp.OnAction = "'" & ThisWorkbook.name & "'!Nettoyage_List_of_line"
+
+    ' Bouton Import
+    Set shp = ws.Shapes.AddShape(msoShapeRoundedRectangle, ws.Range("E2").Left, ws.Range("E2").Top, 180, 28)
+    shp.name = "btnImportListOfLine"
+    shp.TextFrame2.TextRange.Characters.Text = "Import List of line"
+    shp.OnAction = "'" & ThisWorkbook.name & "'!Import_List_of_line"
+End Sub
+
+####################################################################################################
+# MODULE 20: Module3
+# Source offset in VBA stream: 16809
+####################################################################################################
+Attribute VB_Name = "Module3"
+Option Explicit
+
+'================== SKID guards for LIGNES -> LIVRABLE ==================
+' 01, 02, ... from "1", "'01", etc.
+Private Function NormalizeSkid(ByVal s As String) As String
+    Dim t As String
+    t = Replace$(Trim$(s), "'", "")
+    If IsNumeric(t) Then
+        NormalizeSkid = Right$("00" & CStr(val(t)), 2)
+    Else
+        NormalizeSkid = t
+    End If
+End Function
+
+' From LIGNES!A (e.g. "01_LAYOUT_OF_SKID_00") take the prefix before "_"
+Private Function ExtractSkidFromColA(ByVal aValue As Variant) As String
+    Dim s As String, k As Long
+    s = CStr(aValue)
+    k = InStr(1, s, "_", vbTextCompare)
+    If k > 1 Then s = Left$(s, k - 1)
+    ExtractSkidFromColA = NormalizeSkid(s)
+End Function
+
+' Does a given SKID "XX" exist anywhere in LIVRABLE!B ?
+Private Function SkidExistsInLivrable(ByVal wsLiv As Worksheet, ByVal skidXX As String) As Boolean
+    Dim c As Range, v As String
+    SkidExistsInLivrable = False
+    On Error Resume Next
+    For Each c In wsLiv.Range("LIV_SKID") ' plage nommée sur LIVRABLE!B
+        v = NormalizeSkid(c.Value)
+        If StrComp(v, skidXX, vbTextCompare) = 0 Then
+            SkidExistsInLivrable = True
+            Exit Function
+        End If
+    Next c
+End Function
+
+' Collect distinct SKIDs found in LIGNES column A (data starts at row 12)
+Private Function CollectSkidsFromLignes(ByVal wsLignes As Worksheet) As Object
+    Const FIRST_DATA_ROW As Long = 12
+    Dim bag As Object, r As Range, lastRow As Long
+    Dim rawA As String, skid As String
+
+    Set bag = CreateObject("Scripting.Dictionary")
+
+    lastRow = wsLignes.Cells(wsLignes.Rows.Count, "A").End(xlUp).Row
+    If lastRow < FIRST_DATA_ROW Then GoTo Done
+
+    For Each r In wsLignes.Range(wsLignes.Cells(FIRST_DATA_ROW, "A"), wsLignes.Cells(lastRow, "A"))
+        rawA = CStr(r.Value)
+        If LenB(rawA) > 0 Then
+            skid = ExtractSkidFromColA(rawA)      ' ex: "01" depuis "01_PREPA ..."
+            If skid Like "##" Then bag(skid) = 1  ' ne garder que deux chiffres
+        End If
+    Next r
+Done:
+    Set CollectSkidsFromLignes = bag
+End Function
+
+' Return a comma-list of SKIDs that are missing in LIVRABLE!B
+Private Function ListMissingSkids(ByVal wsLiv As Worksheet, ByVal skids As Object) As String
+    Dim k As Variant, miss As Object
+    Set miss = CreateObject("Scripting.Dictionary")
+    For Each k In skids.Keys
+        If CStr(k) Like "##" Then
+            If Not SkidExistsInLivrable(wsLiv, CStr(k)) Then miss(k) = 1
+        End If
+    Next k
+    If miss.Count = 0 Then
+        ListMissingSkids = ""
+    Else
+        ListMissingSkids = Join(miss.Keys, ", ")
+    End If
+End Function
+'=======================================================================
+
+
+' Retire "TRIM-" s'il est en tête (insensible à la casse)
+Private Function StripTrimPrefix(ByVal s As String) As String
+    Dim t As String
+    t = CStr(s)
+    If UCase$(Left$(t, 5)) = "TRIM-" Then
+        StripTrimPrefix = Mid$(t, 6)
+    Else
+        StripTrimPrefix = t
+    End If
+End Function
+
+Public Sub BuildLivrableFromLignes()
+    Dim wsSrc As Worksheet, wsDst As Worksheet
+    Dim r As Long, startRow As Long, insRow As Long
+    Dim sA As String, xx As String
+    Dim sC As String, sF As String
+    Dim keyVal As Variant
+
+    Dim su As Boolean, we As Boolean, calcMode As XlCalculation
+    On Error GoTo CleanExit
+
+    su = Application.ScreenUpdating: Application.ScreenUpdating = False
+    we = Application.EnableEvents:   Application.EnableEvents = False
+    calcMode = Application.Calculation: Application.Calculation = xlCalculationManual
+
+    Set wsSrc = ThisWorkbook.Worksheets("LIGNES")
+    Set wsDst = ThisWorkbook.Worksheets("LIVRABLE")
+
+    ' === IMPORT MASSIF : désarme Worksheet_Change et ses heuristiques ===
+    Module1.gBulkImportInProgress = True
+
+    ' --- Guard: block import if any SKID used in LIGNES!A is not present in LIVRABLE!B ---
+    Dim skids As Object, missing As String
+    Set skids = CollectSkidsFromLignes(wsSrc)
+    missing = ListMissingSkids(wsDst, skids)
+    If LenB(missing) > 0 Then
+        MsgBox "Import bloqué." & vbCrLf & vbCrLf & _
+               "Les SKID suivants sont absents de 'LIVRABLE' (col. B) :" & vbCrLf & _
+               missing & vbCrLf & vbCrLf & _
+               "Importez d'abord ces SKID via le bouton 'Importer' de 'LIVRABLE', " & _
+               "puis relancez l'intégration des LIGNES.", _
+               vbInformation + vbOKOnly, "LIGNES -> LIVRABLE"
+        GoTo CleanExit
+    End If
+    ' -------------------------------------------------------------------------------
+
+    startRow = 12
+    r = startRow
+
+    Do While r <= wsSrc.Rows.Count
+        ' Arrêt à la première ligne vide en colonne A de LIGNES
+        If Trim$(CStr(wsSrc.Cells(r, "A").Value)) = "" Then Exit Do
+
+        ' Ligne d'insertion : 1ère ligne vide (col C) sous le dernier "M" en col C
+        insRow = NextEmptyRowAfterLastM(wsDst)
+
+        ' (1) B <- XX depuis LIGNES!A (avant "_"), au format texte (on écrit tel quel)
+        sA = CStr(wsSrc.Cells(r, "A").Value)
+        xx = ExtractPrefixBeforeUnderscore(sA)
+        With wsDst.Cells(insRow, "B")
+            .NumberFormat = "@"
+            .Value = xx
+        End With
+
+        ' (2) C <- "M"
+        wsDst.Cells(insRow, "C").Value = "M"
+
+        ' (3) D <- "PI"
+        wsDst.Cells(insRow, "D").Value = "PI"
+
+        ' (4) Traitement LIGNES!C -> E/F  (NORMALISATION APPLIQUÉE SUR E)
+        sC = CStr(wsSrc.Cells(r, "C").Value)
+        
+        ' --- Cas TRIM : F <- LIGNES!J (texte) ---
+        If UCase$(Left$(sC, 5)) = "TRIM-" Then
+            With wsDst.Cells(insRow, "F")
+                .NumberFormat = "@"
+                .Value = CStr(wsSrc.Cells(r, "J").Value)   ' <-- colonne J de LIGNES
+            End With
+        Else
+            ' --- Cas standard : E <- 4 digits normalisés extraits de C ---
+            If UCase$(sC) Like "[A-Z][A-Z]-*" Then
+                Dim sNum As String
+                sNum = Normalize4DigitsText(Mid$(sC, 4))
+                With wsDst.Cells(insRow, "E")
+                    .NumberFormat = "@"
+                    .Value = sNum
+                End With
+            End If
+        End If
+
+        ' (5) A <- formule
+        wsDst.Cells(insRow, "A").FormulaR1C1 = _
+            "=IF(ISBLANK(INDIRECT(ADDRESS(ROW(),MATCH(""CUSTNUMBER"",LIV_TITRE,0)))),TEXTJOIN(""-"",FALSE,PROJECT,INDIRECT(ADDRESS(ROW(),MATCH(""DISCIPLINE"",LIV_TITRE,0))),INDIRECT(ADDRESS(ROW(),MATCH(""TYPE"",LIV_TITRE,0))),RIGHT(INDIRECT(ADDRESS(ROW(),MATCH(""NUMBER"",LIV_TITRE,0))),4)),INDIRECT(ADDRESS(ROW(),MATCH(""CUSTNUMBER"",LIV_TITRE,0))))"
+        wsDst.Cells(insRow, "A").Calculate  ' pour le test de doublon (calc manuel)
+
+        ' (6) G <- "ISOMETRIQUE OF " & LIGNES!C   (en retirant le préfixe TRIM- si présent)
+        sC = CStr(wsSrc.Cells(r, "C").Value)
+        wsDst.Cells(insRow, "G").Value = "ISOMETRIQUE OF PIPING No " & StripTrimPrefix(sC)
+
+        ' (7) L <- "ISO"
+        wsDst.Cells(insRow, "L").Value = "ISO"
+
+        ' (8) Doublon sur col A -> supprimer la ligne nouvellement créée
+        keyVal = wsDst.Cells(insRow, "A").Value
+        If Len(Trim$(CStr(keyVal))) > 0 Then
+            If IsDuplicateAbove(wsDst, "A", insRow, keyVal) Then
+                wsDst.Rows(insRow).Delete
+                GoTo NextR
+            End If
+        End If
+
+        ' ===== LOG spécifique « import ligne tuyauterie » (ligne conservée) =====
+        On Error Resume Next
+        Module1.SessionLog_ImportTuyauterie wsDst, insRow
+        On Error GoTo 0
+
+NextR:
+        r = r + 1
+    Loop
+
+    ' (9) AutoFit
+    wsDst.UsedRange.Columns.AutoFit
+
+    ' ====== ENCHAÎNEMENT ======
+    On Error Resume Next
+    Application.EnableEvents = False
+
+    ' 1) Tri (procédure publique hébergée dans la feuille LIVRABLE / CodeName Feuil1)
+    Feuil1.LIVRABLE_Trier
+
+    ' 2) Effets MFC / formatage via le wrapper générique
+    ApplyMfcEffects_ForSheet "LIVRABLE"
+
+    On Error GoTo 0
+    ' ==========================
+
+CleanExit:
+    ' Restauration UI + fin d'import massif
+    Application.Calculation = xlCalculationAutomatic
+    Application.EnableEvents = we
+    Application.ScreenUpdating = su
+    Module1.gBulkImportInProgress = False
+End Sub
+
+' ===== Helpers ==============================================================
+
+' Normalise en texte à exactement 4 digits (extrait chiffres, tronque/pad)
+Private Function Normalize4DigitsText(ByVal rawVal As String) As String
+    Dim s As String
+    s = OnlyDigits(CStr(rawVal))
+    If Len(s) > 4 Then s = Right$(s, 4)
+    If Len(s) > 0 And Len(s) < 4 Then s = Right$("0000" & s, 4)
+    Normalize4DigitsText = s
+End Function
+
+' Garde uniquement les chiffres
+Private Function OnlyDigits(ByVal txt As String) As String
+    Dim i As Long, ch As String, r As String
+    For i = 1 To Len(txt)
+        ch = Mid$(txt, i, 1)
+        If ch >= "0" And ch <= "9" Then r = r & ch
+    Next
+    OnlyDigits = r
+End Function
+
+' 1ère ligne vide (en C) située sous le dernier "M" de la colonne C
+Private Function NextEmptyRowAfterLastM(ws As Worksheet) As Long
+    Dim lastUsedC As Long, r As Long, lastM As Long, rr As Long
+
+    lastUsedC = ws.Cells(ws.Rows.Count, "C").End(xlUp).Row
+    lastM = 0
+    For r = lastUsedC To 1 Step -1
+        If CStr(ws.Cells(r, "C").Value) = "M" Then
+            lastM = r
+            Exit For
+        End If
+    Next r
+
+    rr = IIf(lastM > 0, lastM + 1, 1)
+    Do While rr <= ws.Rows.Count And Len(Trim$(CStr(ws.Cells(rr, "C").Value))) > 0
+        rr = rr + 1
+    Loop
+    If rr > ws.Rows.Count Then rr = lastUsedC + 1
+
+    NextEmptyRowAfterLastM = rr
+End Function
+
+' Récupère le préfixe avant "_" (si absent, renvoie la chaîne complète) — écriture brute
+Private Function ExtractPrefixBeforeUnderscore(ByVal s As String) As String
+    Dim p As Long
+    p = InStr(1, s, "_", vbTextCompare)
+    If p > 0 Then
+        ExtractPrefixBeforeUnderscore = Left$(s, p - 1)
+    Else
+        ExtractPrefixBeforeUnderscore = s
+    End If
+End Function
+
+' Vrai si la valeur existe déjà au-dessus (colonne donnée)
+Private Function IsDuplicateAbove(ws As Worksheet, ByVal colLetter As String, _
+                                  ByVal currentRow As Long, ByVal key As Variant) As Boolean
+    Dim rng As Range, cnt As Long
+    If currentRow <= 1 Then
+        IsDuplicateAbove = False
+        Exit Function
+    End If
+    Set rng = ws.Range(ws.Cells(1, colLetter), ws.Cells(currentRow, colLetter))
+    On Error Resume Next
+    cnt = Application.WorksheetFunction.CountIf(rng, key)
+    On Error GoTo 0
+    IsDuplicateAbove = (cnt > 1)
+End Function
+
+'--- Cherche la ligne du libellé en col. N, entre topRow et bottomRow ---
+Private Function FindHeaderRowN(ws As Worksheet, ByVal headerText As String, _
+                                ByVal topRow As Long, ByVal bottomRow As Long) As Long
+    Dim r As Long
+    FindHeaderRowN = 0
+    If bottomRow > ws.Rows.Count Then bottomRow = ws.Rows.Count
+    For r = topRow To bottomRow
+        If EqTxt(ws.Cells(r, "N").Value, headerText) Then
+            FindHeaderRowN = r
+            Exit Function
+        End If
+    Next r
+End Function
+
+'--- Compare texte (espaces insécables normalisés) ---
+Private Function EqTxt(a As Variant, b As String) As Boolean
+    Dim sA As String
+    sA = CStr(a)
+    sA = Replace(sA, ChrW(160), " ")
+    b = Replace(b, ChrW(160), " ")
+    EqTxt = (StrComp(Trim$(sA), Trim$(b), vbTextCompare) = 0)
+End Function
+
+'--- Ecrit une vraie date au format JJ/MM/AAAA, depuis une cellule source ---
+Private Sub WriteDateDMY(srcCell As Range, destCell As Range)
+    Dim v As Variant, s As String, d As Variant
+    destCell.NumberFormat = "dd/mm/yyyy"
+    v = srcCell.Value2
+
+    If IsDate(v) Then
+        destCell.Value = CDate(v)
+    Else
+        s = CStr(srcCell.Text)
+        d = ParseDMYFromText(s)
+        If IsDate(d) Then
+            destCell.Value = d
+        Else
+            destCell.NumberFormat = "@"
+            destCell.Value = s
+        End If
+    End If
+End Sub
+
+'--- Parse "jj/mm/aaaa" (ou -, .) ; renvoie Date ou Empty ---
+Private Function ParseDMYFromText(ByVal s As String) As Variant
+    Dim p() As String, jj As Long, mm As Long, aa As Long
+    s = Trim$(Replace(Replace(Replace(s, ChrW(160), " "), ".", "/"), "-", "/"))
+    If InStr(1, s, "/", vbTextCompare) = 0 Then Exit Function
+    p = Split(s, "/")
+    If UBound(p) < 2 Then Exit Function
+
+    jj = val(p(0)): mm = val(p(1)): aa = val(p(2))
+    If aa < 100 Then aa = 2000 + aa
+
+    If jj >= 1 And jj <= 31 And mm >= 1 And mm <= 12 And aa >= 1900 And aa <= 9999 Then
+        On Error Resume Next
+        ParseDMYFromText = DateSerial(aa, mm, jj)
+        On Error GoTo 0
+    End If
+End Function
+
+####################################################################################################
+# MODULE 21: DeleteSelectedRows
+# Source offset in VBA stream: 3400
+####################################################################################################
+Attribute VB_Name = "DeleteSelectedRows"
+'======================  ModuleDeleteRows (sans logs)  ======================
+Option Explicit
+
+Public Sub DeleteSelectedRows()
+    Const FIRST_DATA_ROW As Long = 4
+
+    Dim ws As Worksheet
+    Dim selRows As Range, visRows As Range, a As Range
+    Dim lastDataRow As Long
+    Dim prevEE As Boolean, prevSU As Boolean
+    Dim n As Long, hadFilters As Boolean
+
+    On Error GoTo Finally
+
+    If TypeName(Selection) <> "Range" Then GoTo Finally
+    Set ws = ActiveSheet
+    If UCase$(ws.name) <> "LIVRABLE" Then GoTo Finally
+
+    ' 0) Défiltrer/démasquer TEMPORAIREMENT si besoin (sans bloquer)
+    hadFilters = modSheetScopedUI.HasFiltersOrHidden(ws)
+    If hadFilters Then modSheetScopedUI.UnfilterAndUnhide ws
+
+    ' 1) Zone de données
+    lastDataRow = ws.Cells(ws.Rows.Count, 1).End(xlUp).Row
+    If lastDataRow < FIRST_DATA_ROW Then GoTo Finally
+
+    Set selRows = Intersect(Selection.EntireRow, ws.Range(ws.Rows(FIRST_DATA_ROW), ws.Rows(lastDataRow)))
+    If selRows Is Nothing Then GoTo Finally
+
+    ' 2) Visible only
+    On Error Resume Next
+    Set visRows = selRows.SpecialCells(xlCellTypeVisible)
+    On Error GoTo Finally
+    If visRows Is Nothing Then GoTo Finally
+
+    ' 3) Confirmation exacte
+    For Each a In visRows.Areas
+        n = n + a.Rows.Count
+    Next a
+    If n <= 0 Then GoTo Finally
+    If MsgBox("Supprimer " & n & " ligne(s) ?", vbQuestion + vbOKCancel, "Suppression") <> vbOK Then GoTo Finally
+
+    ' 4) Exécution propre (sans aucun logging)
+    prevEE = Application.EnableEvents: Application.EnableEvents = False
+    prevSU = Application.ScreenUpdating: Application.ScreenUpdating = False
+    Module1.gDeleteInProgress = True
+
+    ' 4.a) Suppression effective
+    visRows.EntireRow.Delete
+
+    ' 4.b) Restauration UI
+    Module1.gDeleteInProgress = False
+    Application.ScreenUpdating = prevSU
+    Application.EnableEvents = prevEE
+
+    ' 5) Rafraîchis
+    On Error Resume Next
+    Format_LIVRABLE
+    ApplyMfcEffects_ForSheet "LIVRABLE"
+    On Error GoTo 0
+
+Finally:
+    On Error Resume Next
+    Module1.gDeleteInProgress = False
+    Application.EnableEvents = True
+    Application.ScreenUpdating = True
+    ' <<< RESTAURE le filtre si on l’avait retiré >>>
+    If hadFilters Then Restore_LIVRABLE_Filters
+    modRuntime.PostOp_Reset
+End Sub
+
+####################################################################################################
+# MODULE 22: VBA_DUMP
+# Source offset in VBA stream: 5011
+####################################################################################################
+Attribute VB_Name = "VBA_DUMP"
+Option Explicit
+
+Public Sub DumpAllVBA()
+    On Error GoTo FailSafe
+    
+    Dim wb As Workbook
+    Set wb = ThisWorkbook ' ou ActiveWorkbook si tu préfères
+    
+    ' Vérif accès au projet VBA (sinon erreur d’autorisation)
+    Dim test As String
+    On Error Resume Next
+    test = wb.VBProject.VBComponents(1).name
+    If Err.Number <> 0 Then
+        Err.Clear
+        MsgBox "Accès au projet VBA refusé." & vbCrLf & _
+               "Active : Fichier > Options > Centre de gestion de la confidentialité > Paramètres... >" & vbCrLf & _
+               "Paramètres des macros > 'Faire confiance à l'accès au modèle d'objet du projet VBA'.", _
+               vbCritical, "VBA Dump"
+        Exit Sub
+    End If
+    On Error GoTo FailSafe
+    
+    Dim dumpPath As String
+    dumpPath = GetDumpFilePath(wb)
+    
+    Dim ff As Integer
+    ff = FreeFile
+    Open dumpPath For Output As #ff
+    
+    Dim vbComp As Object  ' VBIDE.VBComponent (late binding)
+    Dim codeText As String
+    Dim compName As String
+    
+    For Each vbComp In wb.VBProject.VBComponents
+        compName = vbComp.name
+        codeText = GetComponentCode(vbComp)
+        
+        ' 1/ Nom
+        Print #ff, compName
+        ' 2/ 2 espaces
+        Print #ff, "  "
+        ' 3/ Script complet
+        If Len(codeText) > 0 Then
+            Print #ff, codeText
+        End If
+        ' 4/ 2 espaces
+        Print #ff, "  "
+        ' 5/ Ligne de 6 tirets
+        Print #ff, "------"
+        ' 6/ 2 espaces (puis on passe au suivant)
+        Print #ff, "  "
+    Next vbComp
+    
+    Close #ff
+    MsgBox "Dump VBA terminé :" & vbCrLf & dumpPath, vbInformation, "VBA Dump"
+    Exit Sub
+
+FailSafe:
+    On Error Resume Next
+    If ff <> 0 Then Close #ff
+    MsgBox "Erreur pendant le dump : " & Err.Description, vbCritical, "VBA Dump"
+End Sub
+
+'--- Chemin du fichier dump :
+'    <nom-sans-ext>_VBA_dump_<JJ-MM-AAAA HH-MM-SS>.txt
+'    (":" remplacés par "-" pour un nom de fichier valide)
+Private Function GetDumpFilePath(ByVal wb As Workbook) As String
+    Dim baseFolder As String
+    If Len(wb.path) > 0 Then
+        baseFolder = wb.path
+    Else
+        baseFolder = Environ$("USERPROFILE") & "\Documents"
+    End If
+    
+    Dim baseName As String
+    baseName = wb.name
+    Dim dotPos As Long
+    dotPos = InStrRev(baseName, ".")
+    If dotPos > 0 Then baseName = Left$(baseName, dotPos - 1)
+    
+    ' Horodatage "JJ-MM-AAAA HH:MM:SS"
+    Dim tsDisplay As String
+    tsDisplay = Format(Now, "dd-mm-yyyy hh:nn:ss") ' nn = minutes
+    
+    ' Version sûre pour le nom de fichier (remplace ":" par "-")
+    Dim tsForFile As String
+    tsForFile = Replace(tsDisplay, ":", "-")
+    
+    GetDumpFilePath = baseFolder & "\" & baseName & "_VBA_dump_" & tsForFile & ".txt"
+End Function
+
+'--- Lit toutes les lignes du module d’un composant (Feuille, ThisWorkbook, Module, Class, UserForm)
+Private Function GetComponentCode(ByVal vbComp As Object) As String
+    On Error GoTo EH
+    
+    Dim cm As Object ' VBIDE.CodeModule (late binding)
+    Set cm = vbComp.CodeModule
+    
+    Dim total As Long
+    total = cm.CountOfLines
+    
+    If total <= 0 Then
+        GetComponentCode = ""
+    Else
+        GetComponentCode = cm.lines(1, total)
+    End If
+    Exit Function
+EH:
+    GetComponentCode = ""
+End Function
+
+####################################################################################################
+# MODULE 23: Module5
+# Source offset in VBA stream: 12972
+####################################################################################################
+Attribute VB_Name = "Module5"
+'=== Module 5 — standard ===
+Option Explicit
+
+'-----------------------------------------------------------
+' Utilitaire : remet Excel en mode 100% interactif
+'-----------------------------------------------------------
+Private Sub EnsureExcelInteractive()
+    On Error Resume Next
+    Application.Interactive = True
+    Application.EnableEvents = True
+    Application.ScreenUpdating = True
+    Application.DisplayAlerts = True
+    Application.DisplayStatusBar = True
+    Application.Cursor = xlDefault
+    Application.CutCopyMode = False
+    Application.EnableCancelKey = xlInterrupt
+    Application.EditDirectlyInCell = True   ' double-clic = édition en cellule
+    On Error GoTo 0
+End Sub
+
+'-----------------------------------------------------------
+' Reset global "panic-safe"
+' - Réactive toujours Events/Calc/ScreenUpdating/Interactive
+' - (Ré)arme hotkeys + watch MFC
+' - Repose filtres/format + effets MFC sur LIVRABLE
+' - Revient sur la feuille active initiale si possible
+' Pas de MsgBox bloquante : retombe proprement.
+'-----------------------------------------------------------
+'-----------------------------------------------------------
+' Reset global "panic-safe" — SANS défiltrer à l’ouverture
+'-----------------------------------------------------------
+Public Sub Reset_Macros_Integrale()
+    Dim prevCalc As XlCalculation
+    Dim prevSU As Boolean, prevEE As Boolean, prevIA As Boolean
+    Dim shPrev As Worksheet, liv As Worksheet
+
+    On Error GoTo Finally
+
+    Set shPrev = ActiveSheet
+    On Error Resume Next
+    Set liv = ThisWorkbook.Worksheets("LIVRABLE")
+    On Error GoTo 0
+
+    prevCalc = Application.Calculation
+    prevSU = Application.ScreenUpdating
+    prevEE = Application.EnableEvents
+    prevIA = Application.Interactive
+
+    ' 1) Contexte sûr pendant le reset
+    Application.ScreenUpdating = False
+    Application.DisplayAlerts = True
+    Application.StatusBar = False
+    Application.CutCopyMode = False
+    Application.EnableEvents = True
+    Application.Interactive = True
+    Application.Calculation = xlCalculationManual
+
+    ' 2) Nettoyage tolérant
+    On Error Resume Next
+    Application.CommandBars("MySheetPopup").Delete
+    On Error GoTo 0
+
+    ' 3) (Ré)armement global
+    On Error Resume Next
+    Module1.SetCtrlDHotkey True
+    On Error GoTo 0
+
+    ' 4) Remise à plat LIVRABLE (SANS toucher aux filtres)
+    If Not liv Is Nothing Then
+        Dim shSaved As Worksheet: Set shSaved = shPrev
+        On Error Resume Next
+        liv.Activate
+        Feuil1.ArmLivrableHotkeys
+        Feuil1.LIVRABLE_Init600                  ' init formats basiques
+        ' >>> SUPPRIMÉ : Restore_LIVRABLE_Filters <<<
+        Format_LIVRABLE
+        EnsureMfcWatch liv
+        ApplyMfcEffects_ForSheet "LIVRABLE"
+        If Not shSaved Is Nothing Then shSaved.Activate
+        On Error GoTo 0
+    End If
+
+Finally:
+    ' 5) Restauration d’un état Excel sain
+    On Error Resume Next
+    Application.Calculation = prevCalc
+    Application.ScreenUpdating = prevSU
+    Application.EnableEvents = True
+    Application.Interactive = True
+    Application.Cursor = xlDefault
+    Application.DisplayAlerts = True
+    Application.DisplayStatusBar = True
+    Application.CutCopyMode = False
+    Application.EnableCancelKey = xlInterrupt
+    Application.EditDirectlyInCell = True
+    modRuntime.PostOp_Reset
+    On Error GoTo 0
+End Sub
+
+
+
+'================= Filtres (LIVRABLE uniquement) =================
+Public Sub Restore_LIVRABLE_Filters()
+    Dim ws As Worksheet, prevEE As Boolean, prevSU As Boolean
+    Dim lastRow As Long, rng As Range, f As Range
+
+    On Error GoTo Fin
+    Set ws = ThisWorkbook.Worksheets("LIVRABLE")
+    If ws Is Nothing Then Exit Sub
+
+    prevEE = Application.EnableEvents: Application.EnableEvents = False
+    prevSU = Application.ScreenUpdating: Application.ScreenUpdating = False
+
+    ' Affiche l’entête et purge filtres existants
+    ws.Rows(3).Hidden = False
+    If ws.FilterMode Then On Error Resume Next: ws.ShowAllData: On Error GoTo 0
+    If ws.AutoFilterMode Then ws.AutoFilterMode = False
+
+    ' Dernière ligne utile (A..M)
+    Set f = ws.Cells.Find(What:="*", After:=ws.Range("A1"), LookIn:=xlFormulas, _
+                          LookAt:=xlPart, SearchOrder:=xlByRows, _
+                          SearchDirection:=xlPrevious, MatchCase:=False)
+    If f Is Nothing Then
+        lastRow = 4
+    Else
+        lastRow = Application.Max(4, f.Row)
+    End If
+
+    ' Repose l’AutoFilter sur A..M (ligne 3 = en-têtes)
+    Set rng = ws.Range(ws.Cells(3, 1), ws.Cells(lastRow, 13))  ' A..M
+    rng.AutoFilter
+
+Fin:
+    Application.EnableEvents = prevEE
+    Application.ScreenUpdating = prevSU
+    On Error Resume Next
+    modRuntime.PostOp_Reset
+    On Error GoTo 0
+End Sub
+
+
+'================= Helpers de format =================
+Private Function LastDataRowAtoM(ws As Worksheet) As Long
+    Dim c As Long, m As Long, lr As Long
+    For c = 1 To 13            ' A..M
+        lr = ws.Cells(ws.Rows.Count, c).End(xlUp).Row
+        If lr > m Then m = lr
+    Next c
+    If m < 3 Then m = 3
+    LastDataRowAtoM = m
+End Function
+
+' Bordures verticales pointillées sous les en-têtes + centrage colonnes clés
+Private Sub ApplyBordersAndAlignment(ws As Worksheet)
+    Dim prevSU As Boolean, prevEE As Boolean
+    Dim lastRow As Long, c As Long
+    Dim rng As Range
+    Dim cols As Variant, v
+
+    prevSU = Application.ScreenUpdating
+    prevEE = Application.EnableEvents
+    Application.ScreenUpdating = False
+    Application.EnableEvents = False
+
+    lastRow = LastDataRowAtoM(ws)
+    If lastRow < 3 Then GoTo Done
+
+    ' Bordure pointillée gauche A..M (lignes 3:lastRow)
+    For c = 1 To 13
+        Set rng = ws.Range(ws.Cells(3, c), ws.Cells(lastRow, c))
+        With rng.Borders(xlEdgeLeft)
+            .LineStyle = xlDot
+            .Weight = xlThin
+        End With
+    Next c
+
+    ' Alignement centre pour A,B,C,D,E,F,H,I,J,K,L,M (lignes 4:lastRow)
+    If lastRow >= 4 Then
+        cols = Array(1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13)
+        For Each v In cols
+            Set rng = ws.Range(ws.Cells(4, v), ws.Cells(lastRow, v))
+            With rng
+                .HorizontalAlignment = xlCenter
+                .VerticalAlignment = xlCenter
+            End With
+        Next v
+    End If
+
+Done:
+    Application.EnableEvents = prevEE
+    Application.ScreenUpdating = prevSU
+End Sub
+
+Public Sub Format_LIVRABLE()
+    Dim ws As Worksheet
+    On Error Resume Next
+    Set ws = ThisWorkbook.Worksheets("LIVRABLE")
+    On Error GoTo 0
+    If Not ws Is Nothing Then ApplyBordersAndAlignment ws
+End Sub
+
+####################################################################################################
+# MODULE 24: Module6
+# Source offset in VBA stream: 25830
+####################################################################################################
+Attribute VB_Name = "Module6"
+Option Explicit
+'==========================================================
+' Effets "MFC" gérés 100% en VBA (sans FormatConditions)
+' - Purge toute MFC
+' - Réinitialise les formats
+' - Police grise si ligne non vide (col A)
+' - Couleurs d'arrière-plan selon STATE
+' - Doublons DRAWING en rouge + gras
+' - Normalisation/formatage de la colonne I (DATE) en dd/mm/yyyy
+'==========================================================
+
+'======================= Constantes =======================
+Private Const DATA_FIRST_ROW As Long = 4      ' première ligne de données
+Private Const LAST_DATA_COL As Long = 13      ' A..M => 13
+Private Const WATCH_CELL As String = "XFD1"   ' cellule "watch" pour recalcul via filtres
+Private Const HEADER_ROW As Long = 3          ' ligne des en-têtes
+
+'======================= API principale ===================
+Public Sub ApplyMfcEffects_ForSheet(Optional ByVal sheetName As String = "LIVRABLE")
+    Dim ws As Worksheet
+    Dim lastRow As Long
+    Dim rngAll As Range, rngUsed As Range
+
+    Dim prevSU As Boolean
+    Dim prevEE As Boolean
+    Dim prevCalc As XlCalculation
+
+    Dim colState As Long, colDrawing As Long
+
+    On Error GoTo CleanExit
+
+    Set ws = ThisWorkbook.Worksheets(sheetName)
+
+    ' -- IMPORTANT : cellule "watch" pour détecter filtres/recalcule --
+    EnsureMfcWatch ws
+
+    lastRow = LastRowAtoM(ws)
+    If lastRow < DATA_FIRST_ROW Then GoTo CleanExit
+
+    Set rngAll = ws.Range(ws.Cells(DATA_FIRST_ROW, 1), ws.Cells(ws.Rows.Count, LAST_DATA_COL))
+    Set rngUsed = ws.Range(ws.Cells(DATA_FIRST_ROW, 1), ws.Cells(lastRow, LAST_DATA_COL))
+
+    ' --- Accélérations ---
+    prevSU = Application.ScreenUpdating
+    prevEE = Application.EnableEvents
+    prevCalc = Application.Calculation
+
+    Application.ScreenUpdating = False
+    Application.EnableEvents = False
+    Application.Calculation = xlCalculationManual
+
+    ' >>> Calcul AVANT de lire/compter les données <<<
+    ws.Calculate
+
+    '--- 0) Purge des MFC existantes ---
+    On Error Resume Next
+    rngAll.FormatConditions.Delete
+    On Error GoTo 0
+
+    '--- 1) Réinitialise les formats (base propre) ---
+    With rngUsed
+        .Interior.Pattern = xlNone
+        .Font.Color = vbBlack
+        .Font.Bold = False
+    End With
+
+    '--- 2) Détermine colonnes utiles ---
+    colState = GetStateColumn(ws)       ' 0 si introuvable
+    colDrawing = GetDrawingColumn(ws)   ' 0 si introuvable
+
+    '--- (zébrage supprimé) ---
+
+    '--- 4) Police grise si ligne non vide (col A) ---
+    ApplyGreyFontWhenColANotEmpty ws, lastRow, ColorFromHex("#595959")
+
+    '--- 5) Couleurs d’arrière-plan par STATE ---
+    ApplyStateBackground ws, lastRow, colState
+
+    '--- 6) Doublons DRAWING (rouge + gras) ---
+    If colDrawing > 0 Then
+        HighlightDrawingDuplicates ws, lastRow, colDrawing, ColorFromHex("#FF0000")
+    End If
+
+CleanExit:
+    ' Restauration des états Excel, même en cas d'erreur
+    On Error Resume Next
+    Application.Calculation = prevCalc
+    Application.EnableEvents = prevEE
+    Application.ScreenUpdating = prevSU
+    On Error GoTo 0
+End Sub
+
+'======= Bouton dédié LIVRABLE =======
+Private Sub ApplyMfcEffects_LIVRABLE_Core()
+    ApplyMfcEffects_ForSheet "LIVRABLE"
+End Sub
+
+'==================== Effets unitaires ====================
+
+Private Sub ApplyGreyFontWhenColANotEmpty(ByVal ws As Worksheet, ByVal lastRow As Long, ByVal greyColor As Long)
+    Dim r As Long
+    Dim arrA As Variant
+
+    If lastRow < DATA_FIRST_ROW Then Exit Sub
+
+    arrA = ws.Range(ws.Cells(DATA_FIRST_ROW, 1), ws.Cells(lastRow, 1)).Value2 ' Col A
+
+    If IsArray(arrA) Then
+        For r = 1 To UBound(arrA, 1)
+            If Len(Trim$(CStr(arrA(r, 1)))) > 0 Then
+                With RowRange(ws, r + DATA_FIRST_ROW - 1).Font
+                    .Color = greyColor
+                    .Bold = False
+                End With
+            End If
+        Next r
+    Else
+        If Len(Trim$(CStr(arrA))) > 0 Then
+            With RowRange(ws, DATA_FIRST_ROW).Font
+                .Color = greyColor
+                .Bold = False
+            End With
+        End If
+    End If
+End Sub
+
+Private Sub ApplyStateBackground(ByVal ws As Worksheet, ByVal lastRow As Long, ByVal colState As Long)
+    If colState = 0 Or lastRow < DATA_FIRST_ROW Then Exit Sub
+
+    ' Cartographie des états -> couleurs
+    Const HEX_RED       As String = "#C80000" ' A-F
+    Const HEX_BLUE      As String = "#6496FF" ' A-V
+    Const HEX_PINK      As String = "#FF66CC" ' A-M
+    Const HEX_BLUEPALE  As String = "#BDD7EE" ' A-D
+    Const HEX_GREEN_LT  As String = "#A9D08E" ' T-BE
+    Const HEX_GREEN_DK  As String = "#70AD47" ' T
+
+    Dim r As Long
+    Dim v As String
+    Dim arr As Variant
+    Dim rr As Range
+    Dim rowIx As Long
+
+    arr = ws.Range(ws.Cells(DATA_FIRST_ROW, colState), ws.Cells(lastRow, colState)).Value2
+
+    If IsArray(arr) Then
+        For r = 1 To UBound(arr, 1)
+            v = UCase$(Trim$(CStr(arr(r, 1))))
+            rowIx = r + DATA_FIRST_ROW - 1
+            Set rr = RowRange(ws, rowIx)
+
+            Select Case v
+                Case "A-F"
+                    rr.Interior.Color = ColorFromHex(HEX_RED)
+                    rr.Font.Color = vbBlack
+                    rr.Font.Strikethrough = False
+                Case "A-V"
+                    rr.Interior.Color = ColorFromHex(HEX_BLUE)
+                    rr.Font.Color = vbBlack
+                    rr.Font.Strikethrough = False
+                Case "A-M"
+                    rr.Interior.Color = ColorFromHex(HEX_PINK)
+                    rr.Font.Color = vbBlack
+                    rr.Font.Strikethrough = False
+                Case "A-D"
+                    rr.Interior.Color = ColorFromHex(HEX_BLUEPALE)
+                    rr.Font.Color = vbBlack
+                    rr.Font.Strikethrough = False
+                Case "T-BE"
+                    rr.Interior.Color = ColorFromHex(HEX_GREEN_LT)
+                    rr.Font.Color = vbBlack
+                    rr.Font.Strikethrough = False
+                Case "T"
+                    rr.Interior.Color = ColorFromHex(HEX_GREEN_DK)
+                    rr.Font.Color = vbBlack
+                    rr.Font.Strikethrough = False
+                Case "A-S"
+                    rr.Font.Color = vbBlack
+                    rr.Font.Strikethrough = True
+                Case Else
+                    rr.Font.Color = vbBlack
+                    rr.Font.Strikethrough = False
+            End Select
+        Next r
+    Else
+        ' Cas d'une seule ligne
+        v = UCase$(Trim$(CStr(arr)))
+        Set rr = ws.Range("A4:M4")
+        Select Case v
+            Case "A-F":  rr.Interior.Color = ColorFromHex(HEX_RED):      rr.Font.Color = vbBlack: rr.Font.Strikethrough = False
+            Case "A-V":  rr.Interior.Color = ColorFromHex(HEX_BLUE):     rr.Font.Color = vbBlack: rr.Font.Strikethrough = False
+            Case "A-M":  rr.Interior.Color = ColorFromHex(HEX_PINK):     rr.Font.Color = vbBlack: rr.Font.Strikethrough = False
+            Case "A-D":  rr.Interior.Color = ColorFromHex(HEX_BLUEPALE): rr.Font.Color = vbBlack: rr.Font.Strikethrough = False
+            Case "T-BE": rr.Interior.Color = ColorFromHex(HEX_GREEN_LT): rr.Font.Color = vbBlack: rr.Font.Strikethrough = False
+            Case "T":    rr.Interior.Color = ColorFromHex(HEX_GREEN_DK): rr.Font.Color = vbBlack: rr.Font.Strikethrough = False
+            Case "A-S":  rr.Font.Color = vbBlack: rr.Font.Strikethrough = True
+            Case Else:   rr.Font.Color = vbBlack: rr.Font.Strikethrough = False
+        End Select
+    End If
+End Sub
+
+Private Sub HighlightDrawingDuplicates(ByVal ws As Worksheet, ByVal lastRow As Long, ByVal colDrawing As Long, ByVal redColor As Long)
+    If colDrawing = 0 Or lastRow < DATA_FIRST_ROW Then Exit Sub
+
+    Dim dict As Object: Set dict = CreateObject("Scripting.Dictionary")
+    Dim r As Long
+    Dim key As String
+    Dim arr As Variant
+
+    arr = ws.Range(ws.Cells(DATA_FIRST_ROW, colDrawing), ws.Cells(lastRow, colDrawing)).Value2
+
+    ' Comptage
+    If IsArray(arr) Then
+        For r = 1 To UBound(arr, 1)
+            key = UCase$(Trim$(CStr(arr(r, 1))))
+            If Len(key) > 0 Then
+                If Not dict.Exists(key) Then
+                    dict.Add key, 1
+                Else
+                    dict(key) = dict(key) + 1
+                End If
+            End If
+        Next r
+
+        ' Marquage en rouge + gras sur les doublons
+        For r = 1 To UBound(arr, 1)
+            key = UCase$(Trim$(CStr(arr(r, 1))))
+            If Len(key) > 0 Then
+                If dict.Exists(key) And dict(key) > 1 Then
+                    With RowRange(ws, r + DATA_FIRST_ROW - 1).Font
+                        .Color = redColor
+                        .Bold = True
+                    End With
+                End If
+            End If
+        Next r
+    Else
+        ' Ligne unique : pas de doublon possible ici
+    End If
+End Sub
+
+'======================= Utilitaires ======================
+
+' --- Version antichute : ne plante jamais, et fallback sur scan de la ligne 3 ---
+Private Function GetColumnIndex(ByVal ws As Worksheet, ByVal headerName As String, ByVal headerRangeName As String) As Long
+    Dim rngHdr As Range, f As Range
+    On Error Resume Next
+    Set rngHdr = ws.Range(headerRangeName)   ' peut échouer si le nom est cassé/absent
+    On Error GoTo 0
+
+    If Not rngHdr Is Nothing Then
+        On Error Resume Next
+        Set f = rngHdr.Find(What:=headerName, LookIn:=xlValues, LookAt:=xlWhole, MatchCase:=False)
+        On Error GoTo 0
+        If Not f Is Nothing Then
+            GetColumnIndex = f.Column
+            Exit Function
+        End If
+    End If
+
+    ' Fallback : scanner la ligne d'en-tête (HEADER_ROW) sur A..M (1..LAST_DATA_COL)
+    GetColumnIndex = FindHeaderInRow(ws, HEADER_ROW, headerName, 1, LAST_DATA_COL)
+End Function
+
+Private Function FindHeaderInRow(ByVal ws As Worksheet, ByVal hdrRow As Long, ByVal headerName As String, _
+                                 ByVal colStart As Long, ByVal colEnd As Long) As Long
+    Dim c As Long, lhs As String
+    For c = colStart To colEnd
+        lhs = UCase$(Trim$(CStr(ws.Cells(hdrRow, c).Value)))
+        If lhs = UCase$(headerName) Then
+            FindHeaderInRow = c
+            Exit Function
+        End If
+    Next c
+End Function
+
+Private Function ColorFromHex(ByVal hx As String) As Long
+    Dim r As Long, g As Long, b As Long
+    hx = Trim$(hx)
+    If Left$(hx, 1) = "#" Then hx = Mid$(hx, 2)
+    r = CLng("&H" & Mid$(hx, 1, 2))
+    g = CLng("&H" & Mid$(hx, 3, 2))
+    b = CLng("&H" & Mid$(hx, 5, 2))
+    ColorFromHex = RGB(r, g, b)
+End Function
+
+Private Function LastRowAtoM(ByVal ws As Worksheet) As Long
+    Dim c As Long, m As Long, lr As Long
+    For c = 1 To LAST_DATA_COL ' A..M
+        lr = ws.Cells(ws.Rows.Count, c).End(xlUp).Row
+        If lr > m Then m = lr
+    Next c
+    If m < DATA_FIRST_ROW - 1 Then m = DATA_FIRST_ROW - 1
+    LastRowAtoM = m
+End Function
+
+Private Sub FormatDateColumn(ByVal ws As Worksheet)
+    Dim lastRow As Long
+    Dim rng As Range
+    Dim arr As Variant
+    Dim i As Long
+    Dim v As Variant, d As Variant
+
+    lastRow = LastRowAtoM(ws)
+    If lastRow < DATA_FIRST_ROW Then Exit Sub
+
+    Set rng = ws.Range(ws.Cells(DATA_FIRST_ROW, 9), ws.Cells(lastRow, 9)) ' Col I
+    rng.NumberFormat = "dd/mm/yyyy"
+
+    arr = rng.Value
+    If IsArray(arr) Then
+        For i = 1 To UBound(arr, 1)
+            v = arr(i, 1)
+            If Not IsDate(v) Then
+                d = ParseDMYFromText(CStr(v))
+                If IsDate(d) Then
+                    arr(i, 1) = CDate(d)
+                Else
+                    arr(i, 1) = v
+                End If
+            Else
+                arr(i, 1) = CDate(v)
+            End If
+        Next i
+        rng.Value = arr
+    Else
+        v = rng.Value
+        If Not IsDate(v) Then
+            d = ParseDMYFromText(CStr(v))
+            If IsDate(d) Then
+                rng.Value = CDate(d)
+            Else
+                rng.Value = v
+            End If
+        Else
+            rng.Value = CDate(v)
+        End If
+    End If
+End Sub
+
+Private Function ParseDMYFromText(ByVal s As String) As Variant
+    Dim p() As String
+    Dim jj As Long, mm As Long, aa As Long
+
+    s = Trim$(Replace(Replace(Replace(s, ChrW(160), " "), ".", "/"), "-", "/"))
+    If InStr(1, s, "/", vbTextCompare) = 0 Then Exit Function
+
+    p = Split(s, "/")
+    If UBound(p) < 2 Then Exit Function
+
+    jj = val(p(0)): mm = val(p(1)): aa = val(p(2))
+    If aa > 0 And aa < 100 Then aa = 2000 + aa
+
+    If jj >= 1 And jj <= 31 And mm >= 1 And mm <= 12 And aa >= 1900 And aa <= 9999 Then
+        ParseDMYFromText = DateSerial(aa, mm, jj)
+    End If
+End Function
+
+'--- Cellule "watch" qui varie avec les filtres (recalcule SUBTOTAL) ---
+Public Sub EnsureMfcWatch(ByVal ws As Worksheet)
+    With ws.Range(WATCH_CELL)
+        .FormulaR1C1 = "=SUBTOTAL(3,R" & DATA_FIRST_ROW & "C1:R1048576C1)" ' compte visible
+        .EntireColumn.Hidden = True
+    End With
+End Sub
+
+'--- Donne la colonne "STATE" par son en-tête (via LIV_TITRE si présent, sinon ligne 3) ---
+Public Function GetStateColumn(ByVal ws As Worksheet) As Long
+    Dim c As Long
+    c = GetColumnIndex(ws, "STATE", "LIV_TITRE")
+    If c = 0 Then c = FindHeaderInRow(ws, HEADER_ROW, "STATE", 1, LAST_DATA_COL)
+    GetStateColumn = c
+End Function
+
+'--- Donne la colonne "DRAWING" (utile pour relance sur modif) ---
+Public Function GetDrawingColumn(ByVal ws As Worksheet) As Long
+    Dim c As Long
+    c = GetColumnIndex(ws, "DRAWING", "LIV_TITRE")
+    If c = 0 Then
+        c = FindHeaderInRow(ws, HEADER_ROW, "DRAWING", 1, LAST_DATA_COL)
+        ' Pas de fallback risqué : si introuvable on renvoie 0 (le code appelant teste colDrawing>0)
+    End If
+    GetDrawingColumn = c
+End Function
+
+'======================= Aides internes ===================
+
+' Renvoie la plage A..M d'une ligne donnée
+Private Function RowRange(ByVal ws As Worksheet, ByVal rowIndex As Long) As Range
+    Set RowRange = ws.Range(ws.Cells(rowIndex, 1), ws.Cells(rowIndex, LAST_DATA_COL))
+End Function
+
+####################################################################################################
+# MODULE 25: frmPick
+# Source offset in VBA stream: 4720
+####################################################################################################
+Attribute VB_Name = "frmPick"
+Attribute VB_Base = "0{DB5329DB-2060-4E72-9247-4ED586E56911}{1EFDA073-EFCF-4673-ACB4-C0784764608E}"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+Attribute VB_TemplateDerived = False
+Attribute VB_Customizable = False
+'================== frmPick (version sans logs) ===================
+Option Explicit
+
+' La ListBox du formulaire doit être nommée : lst
+
+' Charge/rafraîchit les éléments du picker
+Public Sub LoadItems(ByVal items As Variant)
+    With Me.lst
+        .Clear
+        .ColumnCount = 1
+        .IntegralHeight = True
+        .MultiSelect = fmMultiSelectSingle
+        .ListStyle = fmListStyleOption   ' affiche des “puces” (cases)
+        Dim i As Long
+        For i = LBound(items) To UBound(items)
+            .AddItem CStr(items(i))
+        Next i
+        ' Pas de présélection pour éviter un Click fantôme
+        ' If .ListCount > 0 Then .ListIndex = 0
+    End With
+End Sub
+
+' Un simple clic valide le choix, écrit dans la cellule (muet) et ferme
+Private Sub lst_Click()
+    Dim v As String
+    If Me.lst.ListIndex >= 0 Then
+        v = CStr(Me.lst.List(Me.lst.ListIndex))
+        modPickers.CommitSelection v
+    End If
+    modPickers.ClosePickerIfAny
+End Sub
+
+Private Sub lst_DblClick(ByVal Cancel As MSForms.ReturnBoolean)
+    lst_Click
+End Sub
+
+Private Sub UserForm_Deactivate()
+    modPickers.ClosePickerIfAny
+End Sub
+
+Private Sub UserForm_KeyDown(ByVal KeyCode As MSForms.ReturnInteger, ByVal Shift As Integer)
+    If KeyCode = vbKeyEscape Then modPickers.ClosePickerIfAny
+End Sub
+
+####################################################################################################
+# MODULE 26: modPickers
+# Source offset in VBA stream: 9698
+####################################################################################################
+Attribute VB_Name = "modPickers"
+'============== modPickers (version sans logs) ==============
+Option Explicit
+
+' ---------- API pour positionner le form sous la souris ----------
+#If VBA7 Then
+    Private Declare PtrSafe Function GetCursorPos Lib "user32" (lpPoint As POINTAPI) As Long
+    Private Declare PtrSafe Function GetDC Lib "user32" (ByVal hWnd As LongPtr) As LongPtr
+    Private Declare PtrSafe Function ReleaseDC Lib "user32" (ByVal hWnd As LongPtr, ByVal hDC As LongPtr) As Long
+    Private Declare PtrSafe Function GetDeviceCaps Lib "gdi32" (ByVal hDC As LongPtr, ByVal nIndex As Long) As Long
+#Else
+    Private Declare Function GetCursorPos Lib "user32" (lpPoint As POINTAPI) As Long
+    Private Declare Function GetDC Lib "user32" (ByVal hWnd As Long) As Long
+    Private Declare Function ReleaseDC Lib "user32" (ByVal hWnd As Long, ByVal hDC As Long) As Long
+    Private Declare Function GetDeviceCaps Lib "gdi32" (ByVal hDC As Long, ByVal nIndex As Long) As Long
+#End If
+
+Private Type POINTAPI
+    x As Long
+    y As Long
+End Type
+
+Private Const LOGPIXELSX As Long = 88
+Private Const LOGPIXELSY As Long = 90
+
+' ---------- État courant ----------
+Private mTarget As Range
+Private mModeJK As String   ' "J" ou "K"
+
+' ---------- API publique (appelée par Feuil1) ----------
+Public Sub ShowIssuePickerAtCell(ByVal tgt As Range)
+    SafeShowPicker tgt, "J", Array("IFI", "IFQ", "IFS", "IFC"), "Choisir ISSUE (col. J)"
+End Sub
+
+Public Sub ShowStatePickerAtCell(ByVal tgt As Range)
+    SafeShowPicker tgt, "K", Array("A-F", "A-V", "A-M", "A-D", "A-S"), "Choisir STATE (col. K)"
+End Sub
+
+' ---------- Moteur ----------
+Private Sub SafeShowPicker(ByVal tgt As Range, ByVal modeJK As String, _
+                           ByVal itemsFun As Variant, ByVal titleTxt As String)
+    On Error GoTo Fin
+    If tgt Is Nothing Then Exit Sub
+    If tgt.Parent Is Nothing Then Exit Sub
+    If tgt.Cells.CountLarge <> 1 Then Exit Sub
+    If tgt.Row < 4 Then Exit Sub
+    If UCase$(tgt.Parent.name) <> "LIVRABLE" Then Exit Sub
+
+    Set mTarget = tgt(1, 1)
+    mModeJK = UCase$(modeJK)
+
+    ' Fermer l’existant
+    On Error Resume Next: Unload frmPick: On Error GoTo 0
+
+    With frmPick
+        .caption = titleTxt
+        .LoadItems itemsFun
+        .StartUpPosition = 0
+        PositionFormUnderMouse frmPick
+        .Show vbModeless
+    End With
+Fin:
+End Sub
+
+' ---------- Commit depuis frmPick (écriture MUETTE sans logs) ----------
+Public Sub CommitSelection(ByVal chosen As String)
+    Dim prevEE As Boolean
+    On Error Resume Next
+    If mTarget Is Nothing Then Exit Sub
+
+    prevEE = Application.EnableEvents
+    Application.EnableEvents = False          ' évite tout handler de log éventuel
+
+    Select Case mModeJK
+        Case "K"
+            ' Écriture directe en K sans aucun logging
+            mTarget.Value = chosen
+        Case "J"
+            ' Écriture directe en J sans aucun logging
+            mTarget.Value = chosen
+    End Select
+
+    Application.EnableEvents = prevEE
+    On Error GoTo 0
+
+    ApplyMfcEffects_ForSheet "LIVRABLE"
+
+    Set mTarget = Nothing
+    mModeJK = vbNullString
+End Sub
+
+' ---------- Fermeture demandée ----------
+Public Sub ClosePickerIfAny()
+    On Error Resume Next
+    Unload frmPick
+    Set mTarget = Nothing
+    mModeJK = vbNullString
+End Sub
+
+' ---------- Positionnement sous la cellule : on se cale sur la souris ----------
+Private Sub PositionFormUnderMouse(ByVal f As Object)
+    On Error Resume Next
+
+    Dim p As POINTAPI
+#If VBA7 Then
+    Dim hDC As LongPtr
+#Else
+    Dim hDC As Long
+#End If
+    Dim dpiX As Long, dpiY As Long
+    Dim ptLeft As Double, ptTop As Double
+
+    ' DPI de l’écran courant
+    hDC = GetDC(0)
+    dpiX = GetDeviceCaps(hDC, LOGPIXELSX)
+    dpiY = GetDeviceCaps(hDC, LOGPIXELSY)
+    ReleaseDC 0, hDC
+    If dpiX = 0 Then dpiX = 96
+    If dpiY = 0 Then dpiY = 96
+
+    ' Position du curseur en pixels
+    GetCursorPos p
+
+    ' Conversion pixels -> points (UserForm est en points)
+    ptLeft = p.x * 72# / dpiX
+    ptTop = p.y * 72# / dpiY
+
+    ' Décaler un peu sous la cellule et centrer sur X
+    Const OFFSET_Y As Double = 6
+    f.Left = ptLeft - (f.Width / 2)
+    f.Top = ptTop + OFFSET_Y
+End Sub
+
+####################################################################################################
+# MODULE 27: modDeleteUI
+# Source offset in VBA stream: 1975
+####################################################################################################
+Attribute VB_Name = "modDeleteUI"
+'=== Module standard: modDeleteUI (version sans logs) ===
+Option Explicit
+
+Public Sub DeleteSelectedRows_UI()
+    Dim sel As Range, rowsRng As Range
+
+    ' Récupère la sélection utilisateur ou demande une plage
+    If TypeName(Selection) = "Range" Then
+        Set sel = Selection
+    Else
+        Set sel = Nothing
+    End If
+
+    If sel Is Nothing Then
+        Set sel = Application.InputBox( _
+            Prompt:="Sélectionne les lignes à supprimer (tu peux cliquer dans la marge).", _
+            Title:="Supprimer lignes", Type:=8)
+        If sel Is Nothing Then Exit Sub
+    End If
+
+    ' Étend à des lignes complètes et centre l’affichage
+    Set rowsRng = sel.EntireRow
+    Application.GoTo rowsRng, True
+    rowsRng.Select
+
+    ' Appelle la suppression sans aucun logging
+    DeleteSelectedRows
+
+    ' Re-asserte le hook UI immédiatement après la suppression
+    ThisWorkbook.RehookDeleteUI
+End Sub
+
+####################################################################################################
+# MODULE 28: modSheetScopedUI
+# Source offset in VBA stream: 18942
+####################################################################################################
+Attribute VB_Name = "modSheetScopedUI"
+'=== Module standard: modSheetScopedUI (remplacer intégralement) ==============
+Option Explicit
+
+Private Const TARGET_SHEET_NAME As String = "LIVRABLE"  ' adapte si besoin
+
+' --- bornes de la zone de données LIVRABLE ---
+Private Const FIRST_DATA_ROW As Long = 4   ' données à partir de la ligne 4
+Private Const LAST_DATA_COL  As Long = 13  ' A..M
+
+'--- helper : vérifie qu'on est bien sur la feuille ciblée de CE classeur -----
+Private Function IsTargetSheetActive() As Boolean
+    IsTargetSheetActive = (Not ActiveSheet Is Nothing) _
+                          And (TypeName(ActiveSheet) = "Worksheet") _
+                          And (StrComp(ActiveSheet.name, TARGET_SHEET_NAME, vbTextCompare) = 0) _
+                          And (ActiveWorkbook Is ThisWorkbook)
+End Function
+
+'--- petit helper pour ajouter un bouton au popup -----------------------------
+Private Sub AddBtn(ByVal cb As CommandBar, ByVal caption As String, _
+                   ByVal macro As String, Optional ByVal beginGroup As Boolean = False)
+    With cb.Controls.Add(Type:=msoControlButton, Temporary:=True)
+        .caption = caption
+        .OnAction = "'" & ThisWorkbook.name & "'!" & macro   ' macro = Module.Proc
+        .beginGroup = beginGroup
+    End With
+End Sub
+
+'======================== MENU CONTEXTUEL FEUILLE-ONLY ========================
+Public Sub ShowMySheetPopup()
+    Dim cb As CommandBar
+    On Error Resume Next
+    Application.CommandBars("MySheetPopup").Delete
+    On Error GoTo 0
+
+    On Error GoTo Fallback
+    Set cb = Application.CommandBars.Add( _
+                name:="MySheetPopup", _
+                Position:=msoBarPopup, _
+                Temporary:=True)
+
+    ' --- remplacements des 3 commandes sensibles ---
+    AddBtn cb, "Supprimer lignes (macro)", "modSheetScopedUI.Macro_SupprimerLignes_SheetGuard", True
+    AddBtn cb, "Insérer lignes (macro)", "modSheetScopedUI.Macro_InsererLignes_SheetGuard"
+
+    ' --- commandes natives utiles conservées ---
+    AddBtn cb, "Couper", "modSheetScopedUI.Cmd_Cut", True
+    AddBtn cb, "Copier", "modSheetScopedUI.Cmd_Copy"
+
+    With cb.Controls.Add(Type:=msoControlButton, Temporary:=True)
+        .caption = "Options de collage :"
+        .beginGroup = True
+        .Enabled = False
+        .Style = msoButtonCaption
+    End With
+    AddBtn cb, "Collage spécial...", "modSheetScopedUI.Cmd_PasteSpecial"
+
+    AddBtn cb, "Format de cellule...", "modSheetScopedUI.Cmd_FormatCells", True
+    AddBtn cb, "Hauteur de ligne...", "modSheetScopedUI.Cmd_RowHeight"
+    AddBtn cb, "Masquer", "modSheetScopedUI.Cmd_RowHide", True
+    AddBtn cb, "Afficher", "modSheetScopedUI.Cmd_RowUnhide"
+
+    cb.ShowPopup
+    Exit Sub
+
+Fallback:
+    On Error Resume Next
+    Application.CommandBars("Cell").ShowPopup
+End Sub
+
+'================== Désactivation Suppr sur LIVRABLE (hook clavier) ===========
+Public Sub BlockDeleteKey_Livrable()
+    On Error Resume Next
+    If TypeName(ActiveSheet) = "Worksheet" Then
+        If UCase$(ActiveSheet.name) = "LIVRABLE" Then
+            Beep
+            MsgBox "La touche Suppr est désactivée sur 'LIVRABLE'." & vbCrLf & _
+                   "Utilisez le menu contextuel ou la macro 'Supprimer lignes' pour effacer proprement.", _
+                   vbInformation, "Suppression bloquée"
+            Exit Sub
+        End If
+    End If
+
+    ' Hors LIVRABLE : comportement Excel par défaut
+    If TypeName(Selection) = "Range" Then
+        Selection.ClearContents
+    Else
+        Application.CommandBars.ExecuteMso "Delete"
+    End If
+End Sub
+
+'==================== GESTION DE LA TOUCHE SUPPR (optionnel) ==================
+' (Conservé si tu veux réutiliser un effacement “contrôlé”.
+'  Avec le blocage, ce handler n’est plus appelé depuis la touche.)
+Public Sub HandleDeleteKey_SheetGuard()
+    Dim ws As Worksheet
+    On Error GoTo Finally
+
+    ' 1) Si on n’est pas sur la feuille ciblée : laisser Excel gérer
+    If Not IsTargetSheetActive() Then
+        On Error Resume Next
+        If TypeName(Selection) = "Range" Then
+            Selection.ClearContents
+        Else
+            Application.CommandBars.ExecuteMso "Delete"
+        End If
+        On Error GoTo 0
+        Exit Sub
+    End If
+
+    Set ws = ActiveSheet
+
+    ' 2) Sécurité filtres/masques
+    If HasFiltersOrHidden(ws) Then
+        If MsgBox("On doit démasquer / défiltrer tout avant de supprimer." & vbCrLf & _
+                  "OK : démasquer/défiltrer et aller en A2" & vbCrLf & _
+                  "Annuler : ne rien faire", _
+                  vbOKCancel + vbInformation, "Suppression sécurisée") = vbOK Then
+            UnfilterAndUnhide ws
+            ws.Range("A2").Select
+        End If
+        Exit Sub
+    End If
+
+    ' 3) Pas de filtres/masques : effacement contrôlé (sans déclencher Change)
+    On Error Resume Next
+    If TypeName(Selection) = "Range" Then
+        Module1.gDeleteInProgress = True
+        Application.EnableEvents = False
+        Selection.ClearContents
+        Application.EnableEvents = True
+        Module1.gDeleteInProgress = False
+    Else
+        Application.CommandBars.ExecuteMso "Delete"
+    End If
+    On Error GoTo 0
+
+    ' 4) Nettoie les formats résiduels des lignes vides terminales (A..M)
+    CleanupTrailingFormatting ws
+    Exit Sub
+
+Finally:
+    On Error Resume Next
+    Application.EnableEvents = True
+    Module1.gDeleteInProgress = False
+End Sub
+
+'--- détecte filtres ou lignes masquées (même manuelles) ----------------------
+Public Function HasFiltersOrHidden(ws As Worksheet) As Boolean
+    Dim lastRow As Long, rngRows As Range
+    Dim totalRows As Long, visibleRows As Long
+    lastRow = GetLastDataRow(ws)
+    If lastRow < FIRST_DATA_ROW Then
+        HasFiltersOrHidden = False
+        Exit Function
+    End If
+    On Error Resume Next
+    Set rngRows = ws.Range(ws.Cells(FIRST_DATA_ROW, 1), ws.Cells(lastRow, 1)).EntireRow
+    totalRows = rngRows.Rows.Count
+    Dim vis As Range
+    Set vis = rngRows.SpecialCells(xlCellTypeVisible)
+    If Not vis Is Nothing Then visibleRows = vis.Rows.Count
+    On Error GoTo 0
+    HasFiltersOrHidden = (ws.AutoFilterMode Or ws.FilterMode Or (visibleRows < totalRows))
+End Function
+
+'--- défiltre puis démasque (ordre strict) -----------------------------------
+Public Sub UnfilterAndUnhide(ws As Worksheet)
+    On Error Resume Next
+    With ws
+        If .FilterMode Then .ShowAllData
+        If .AutoFilterMode Then .AutoFilterMode = False
+        .Rows.Hidden = False
+    End With
+    On Error GoTo 0
+End Sub
+
+'--- dernière ligne contenant des données A..M à partir de la ligne 4 ---------
+Private Function GetLastDataRow(ws As Worksheet) As Long
+    Dim r As Range
+    On Error Resume Next
+    Set r = ws.Range(ws.Cells(FIRST_DATA_ROW, 1), ws.Cells(ws.Rows.Count, LAST_DATA_COL)) _
+             .Find(What:="*", After:=ws.Cells(FIRST_DATA_ROW, 1), _
+                   LookIn:=xlFormulas, LookAt:=xlPart, _
+                   SearchOrder:=xlByRows, SearchDirection:=xlPrevious, MatchCase:=False)
+    On Error GoTo 0
+    If r Is Nothing Then
+        GetLastDataRow = FIRST_DATA_ROW - 1
+    Else
+        GetLastDataRow = r.Row
+    End If
+End Function
+
+'--- nettoie formats des lignes vides terminales (A..M) -----------------------
+Public Sub CleanupTrailingFormatting(ws As Worksheet)
+    Dim lastRow As Long, r1 As Long, rngTrail As Range
+    lastRow = GetLastDataRow(ws)
+    r1 = Application.Max(FIRST_DATA_ROW, lastRow + 1)
+    If r1 > ws.Rows.Count Then Exit Sub
+    On Error Resume Next
+    Set rngTrail = ws.Range(ws.Cells(r1, 1), ws.Cells(ws.Rows.Count, LAST_DATA_COL))
+    If Not rngTrail Is Nothing Then rngTrail.ClearFormats
+    On Error GoTo 0
+End Sub
+
+'================== Commandes "natives" robustes (VBA + fallback) =============
+Public Sub Cmd_Cut()
+    If Not IsTargetSheetActive() Then Exit Sub
+    On Error GoTo Mso
+    If TypeName(Selection) = "Range" Then
+        Selection.Cut: Exit Sub
+    End If
+Mso:
+    On Error Resume Next: Application.CommandBars.ExecuteMso "Cut"
+End Sub
+
+Public Sub Cmd_Copy()
+    If Not IsTargetSheetActive() Then Exit Sub
+    On Error GoTo Mso
+    If TypeName(Selection) = "Range" Then
+        Selection.Copy: Exit Sub
+    End If
+Mso:
+    On Error Resume Next: Application.CommandBars.ExecuteMso "Copy"
+End Sub
+
+Public Sub Cmd_PasteSpecial()
+    If Not IsTargetSheetActive() Then Exit Sub
+    On Error GoTo Dialog
+    Application.CommandBars.ExecuteMso "PasteSpecialDialog": Exit Sub
+Dialog:
+    On Error Resume Next: Application.Dialogs(xlDialogPasteSpecial).Show
+End Sub
+
+Public Sub Cmd_FormatCells()
+    If Not IsTargetSheetActive() Then Exit Sub
+    On Error GoTo Dialog
+    Application.CommandBars.ExecuteMso "FormatCellsDialog": Exit Sub
+Dialog:
+    On Error Resume Next: Application.Dialogs(xlDialogFormatNumber).Show
+End Sub
+
+Public Sub Cmd_RowHeight()
+    If Not IsTargetSheetActive() Then Exit Sub
+    On Error GoTo Dialog
+    Application.CommandBars.ExecuteMso "RowHeight": Exit Sub
+Dialog:
+    On Error Resume Next: Application.Dialogs(xlDialogRowHeight).Show
+End Sub
+
+Public Sub Cmd_RowHide()
+    If Not IsTargetSheetActive() Then Exit Sub
+    On Error GoTo Mso
+    If TypeName(Selection) = "Range" Then
+        Selection.EntireRow.Hidden = True: Exit Sub
+    ElseIf TypeName(Selection) = "Rows" Then
+        Selection.Hidden = True: Exit Sub
+    End If
+Mso:
+    On Error Resume Next: Application.CommandBars.ExecuteMso "RowHide"
+End Sub
+
+Public Sub Cmd_RowUnhide()
+    If Not IsTargetSheetActive() Then Exit Sub
+    On Error GoTo Mso
+    If TypeName(Selection) = "Range" Then
+        Selection.EntireRow.Hidden = False: Exit Sub
+    ElseIf TypeName(Selection) = "Rows" Then
+        Selection.Hidden = False: Exit Sub
+    End If
+Mso:
+    On Error Resume Next: Application.CommandBars.ExecuteMso "RowUnhide"
+End Sub
+
+'================== Routes menu contextuel (avec reset + restore filtre) ==================
+Public Sub Macro_SupprimerLignes_SheetGuard()
+    Dim ws As Worksheet, hadFilters As Boolean
+    Set ws = ActiveSheet
+    If TypeName(ws) <> "Worksheet" Then Exit Sub
+    If UCase$(ws.name) <> "LIVRABLE" Then Exit Sub
+
+    ' Défiltrer/démasquer TEMPORAIREMENT si besoin
+    hadFilters = HasFiltersOrHidden(ws)
+    If hadFilters Then UnfilterAndUnhide ws
+
+    ' Route unique = la macro du bouton
+    Application.Run "'" & ThisWorkbook.name & "'!DeleteSelectedRows.DeleteSelectedRows"
+
+Finally:
+    On Error Resume Next
+    If hadFilters Then Restore_LIVRABLE_Filters
+    modRuntime.PostOp_Reset
+End Sub
+
+Public Sub Macro_InsererLignes_SheetGuard()
+    Dim ws As Worksheet, hadFilters As Boolean
+    Set ws = ActiveSheet
+    If TypeName(ws) <> "Worksheet" Then Exit Sub
+    If UCase$(ws.name) <> "LIVRABLE" Then Exit Sub
+
+    hadFilters = HasFiltersOrHidden(ws)
+    If hadFilters Then UnfilterAndUnhide ws
+
+    Application.Run "'" & ThisWorkbook.name & "'!InsertRowsBelow"
+
+Finally:
+    On Error Resume Next
+    If hadFilters Then Restore_LIVRABLE_Filters
+    modRuntime.PostOp_Reset
+End Sub
+
+Public Sub Macro_EffacerContenu_SheetGuard()
+    If Not IsTargetSheetActive() Then Exit Sub
+    If TypeName(Selection) = "Range" Then Selection.ClearContents
+End Sub
+
+####################################################################################################
+# MODULE 29: Module4
+# Source offset in VBA stream: 2852
+####################################################################################################
+Attribute VB_Name = "Module4"
+'--- RESET CIBLÉ des menus contextuels impactés ---
+Public Sub ResetContextMenusCibles()
+    On Error Resume Next
+    ' Supprimer notre popup temporaire s’il existe
+    Application.CommandBars("MySheetPopup").Delete
+
+    ' Retirer nos boutons ajoutés par l’ancien code
+    Dim cb As CommandBar
+    Dim ctl As CommandBarControl
+    For Each cb In Application.CommandBars
+        If cb.name = "Cell" Or cb.name = "Row" Then
+            Set ctl = cb.FindControl(Type:=msoControlButton, caption:="Supprimer lignes (macro)", Recursive:=True)
+            If Not ctl Is Nothing Then ctl.Delete
+            Set ctl = cb.FindControl(Type:=msoControlButton, caption:="Insérer lignes (macro)", Recursive:=True)
+            If Not ctl Is Nothing Then ctl.Delete
+        End If
+    Next cb
+
+    ' Réinitialiser les menus contextuels standards
+    Application.CommandBars("Cell").Reset
+    Application.CommandBars("Row").Reset
+
+    ' Par sécurité : retirer d’éventuels OnKey persistants
+    Application.OnKey "^{-}", ""
+    Application.OnKey "^{+}", ""
+    Application.OnKey "^=", ""
+    Application.OnKey "^d", ""
+    On Error GoTo 0
+    MsgBox "Menus 'Cell' et 'Row' réinitialisés.", vbInformation
+End Sub
+
+'--- RESET LARGE (peut impacter des compléments qui personnalisent l’UI) ---
+Public Sub ResetContextMenusTout()
+    On Error Resume Next
+    Dim cb As CommandBar
+    For Each cb In Application.CommandBars
+        cb.Reset
+    Next cb
+    Application.CommandBars("MySheetPopup").Delete
+    Application.OnKey "^{-}", ""
+    Application.OnKey "^{+}", ""
+    Application.OnKey "^=", ""
+    Application.OnKey "^d", ""
+    On Error GoTo 0
+    MsgBox "Toutes les CommandBars ont été réinitialisées.", vbInformation
+End Sub
+
+####################################################################################################
+# MODULE 30: modRuntime
+# Source offset in VBA stream: 3744
+####################################################################################################
+Attribute VB_Name = "modRuntime"
+'========================= modRuntime =========================
+Option Explicit
+
+' Garde anti-réentrance pour les resets globaux
+Public gInGlobalReset As Boolean
+
+' Reset léger, idempotent, "comme à l'ouverture" (sans trier/activer)
+Public Sub ResetRuntimeLikeOpen()
+    On Error Resume Next
+
+    ' 1) Remettre un Excel sain
+    Application.EnableEvents = True
+    Application.ScreenUpdating = True
+    Application.DisplayAlerts = True
+    Application.Calculation = xlCalculationAutomatic
+    Application.Cursor = xlDefault
+    Application.StatusBar = False
+    Application.CutCopyMode = False
+
+    ' 2) Remettre les flags globaux (sécurité)
+    Module1.gSuppressChangeLogging = False  ' log réactivé
+    Module1.gAllowTWrite = False            ' interdit T / T-BE hors Diffusion
+    Module1.gDeleteInProgress = False       ' pas de suppression clavier en cours
+
+    ' 3) UI : hotkeys + MFC sur LIVRABLE, sans va-et-vient d'onglet
+    Module1.SetCtrlDHotkey True                       ' Ctrl+D global (Diff)
+    Feuil1.ArmLivrableHotkeys                         ' DEL, Insert/Suppr sécurisées
+    ApplyMfcEffects_ForSheet "LIVRABLE"               ' zébrage/couleurs
+    ' Optionnel : Format de base si besoin
+    'Format_LIVRABLE
+
+    On Error GoTo 0
+End Sub
+
+' Helper simple à appeler en fin de macro user
+Public Sub PostOp_Reset()
+    ResetRuntimeLikeOpen
+End Sub
+
+' Wrapper sûr pour relancer le reset intégral défini dans le classeur
+' (utile sur Activate des feuilles : va réarmer toutes les touches, etc.)
+Public Sub SafeGlobalReset()
+    If gInGlobalReset Then Exit Sub           ' anti-réentrance
+    gInGlobalReset = True
+    On Error Resume Next
+    Application.Run "'" & ThisWorkbook.name & "'!Reset_Macros_Integrale"
+    On Error GoTo 0
+    gInGlobalReset = False
+End Sub
+
+####################################################################################################
+# MODULE 31: ModuleMfc
+# Source offset in VBA stream: 1114
+####################################################################################################
+Attribute VB_Name = "ModuleMfc"
+'=== Module standard (ex: ModuleMfc) ===
+Public Sub ApplyMfcEffects_LIVRABLE()
+    On Error Resume Next
+    ApplyMfcEffects_ForSheet "LIVRABLE"
+    On Error GoTo 0
+    modRuntime.PostOp_Reset          ' ? AJOUT ICI
+End Sub
+
+####################################################################################################
+# MODULE 32: modCellClear
+# Source offset in VBA stream: 3104
+####################################################################################################
+Attribute VB_Name = "modCellClear"
+'================== modCellClear : Effacement simple (sans logs) ==================
+Option Explicit
+
+Private Const FIRST_DATA_ROW As Long = 4
+Private Const COL_STATE      As Long = 11   ' K
+
+Public Sub ClearSelectedCells()
+    Dim ws As Worksheet
+    Dim rng As Range
+    Dim prevEE As Boolean, prevCC As Boolean
+
+    ' 0) Exiger une vraie sélection de cellules
+    If TypeName(Selection) <> "Range" Then
+        Beep
+        MsgBox "Sélectionne d’abord une ou plusieurs cellule(s), puis relance.", _
+               vbInformation, "Effacer contenu"
+        Exit Sub
+    End If
+
+    ' Feuille cible : LIVRABLE (exigée)
+    Set ws = ThisWorkbook.Worksheets("LIVRABLE")
+    Set rng = Selection
+
+    ' 1) Sélection “dangereuse” = feuille/colonnes/lignes entières ? refus
+    If rng.Address(True, True) = ws.Cells.Address(True, True) _
+       Or rng.Rows.Count = ws.Rows.Count _
+       Or rng.Columns.Count = ws.Columns.Count Then
+        Beep
+        MsgBox "Sélection globale (feuille/lignes/colonnes entières) — refusée.", _
+               vbCritical, "Sécurité"
+        Exit Sub
+    End If
+
+    ' 2) Confirmation simple
+    If MsgBox("Effacer le contenu de " & Format(rng.CountLarge, "#,##0") & _
+              " cellule(s) dans " & rng.Address(False, False) & " ?", _
+              vbQuestion + vbOKCancel, "Confirmation effacement") <> vbOK Then
+        Exit Sub
+    End If
+
+    ' 3) Effacement effectif (events OFF) — Worksheet_Change ne se déclenche pas
+    On Error GoTo Finally
+    prevEE = Application.EnableEvents: Application.EnableEvents = False
+    prevCC = (Application.CutCopyMode <> False)
+    Application.CutCopyMode = False
+    Module1.gDeleteInProgress = True
+
+    rng.ClearContents
+
+Finally:
+    On Error Resume Next
+    Module1.gDeleteInProgress = False
+    If prevCC Then Application.CutCopyMode = False
+    Application.EnableEvents = prevEE
+    ApplyMfcEffects_LIVRABLE   ' rafraîchit les effets de la feuille LIVRABLE
+    On Error GoTo 0
+End Sub
+
+####################################################################################################
+# MODULE 33: ModulePostSave
+# Source offset in VBA stream: 1171
+####################################################################################################
+Attribute VB_Name = "ModulePostSave"
+'=== ModulePostSave ===
+Option Explicit
+
+Public Sub RunPostSaveMergeCheck()
+    On Error Resume Next
+    Dim ws As Worksheet
+    Set ws = ThisWorkbook.Worksheets("LIVRABLE")
+    If ws Is Nothing Then Exit Sub
+    Module1.CompareSnapshots_AndLogMerge ws, 4
+End Sub
+
+====================================================================================================
+VBA PROJECT METADATA / REFERENCES (PROJECT stream)
+====================================================================================================
+ID="{00000000-0000-0000-0000-000000000000}"
+Document=ThisWorkbook/&H00000000
+Document=Feuil2/&H00000000
+Module=Module1
+Document=Feuil1/&H00000000
+Document=Feuil4/&H00000000
+Package={AC9F2F90-E877-11CE-9F68-00AA00574A4F}
+BaseClass=UserForm1
+Document=Feuil3/&H00000000
+Document=Feuil7/&H00000000
+BaseClass=UserForm3
+BaseClass=UserForm2
+Document=Feuil5/&H00000000
+Document=Feuil6/&H00000000
+Document=Feuil8/&H00000000
+Document=Feuil9/&H00000000
+Document=Feuil10/&H00000000
+Document=Feuil11/&H00000000
+Document=Feuil13/&H00000000
+Module=Module2
+Module=Module3
+Module=Module5
+Module=Module6
+Module=ModuleInsertRow
+Module=DeleteSelectedRows
+Module=VBA_DUMP
+BaseClass=frmPick
+Module=modPickers
+Module=modDeleteUI
+Module=modSheetScopedUI
+Module=Module4
+Module=modRuntime
+Module=ModuleMfc
+Module=modCellClear
+Module=ModulePostSave
+HelpFile=""
+Name="VBAProject"
+HelpContextID="0"
+VersionCompatible32="393222000"
+CMG="949638C948504C504C56525652"
+DPB="1F1DB342B5465D635D63A29D5E63D979B24B6FCCF28F31CC2C6737101C5AEE9B94F910836B719F"
+GC="AAA806DF90E090E06F"
+
+[Host Extender Info]
+&H00000001={3832D640-CF90-11CF-8E43-00A0C911005A};VBE;&H00000000
+&H00000002={00020818-0000-0000-C000-000000000046};Excel8.0;&H00000000
+
+[Workspace]
+ThisWorkbook=0, 0, 0, 0, C
+Feuil2=0, 0, 0, 0, C
+Module1=0, 0, 0, 0, C
+Feuil1=0, 0, 0, 0, C
+Feuil4=0, 0, 0, 0, C
+UserForm1=0, 0, 0, 0, C, 26, 26, 1562, 771, C
+Feuil3=0, 0, 0, 0, C
+Feuil7=0, 0, 0, 0, C
+UserForm3=0, 0, 0, 0, C, 52, 52, 1588, 797, C
+UserForm2=0, 0, 0, 0, C, 78, 78, 1614, 823, C
+Feuil5=0, 0, 0, 0, C
+Feuil6=0, 0, 0, 0, C
+Feuil8=0, 0, 0, 0, C
+Feuil9=0, 0, 0, 0, C
+Feuil10=0, 0, 0, 0, C
+Feuil11=0, 0, 0, 0, C
+Feuil13=0, 0, 0, 0, C
+Module2=0, 0, 0, 0, C
+Module3=0, 0, 0, 0, C
+Module5=0, 0, 0, 0, C
+Module6=0, 0, 0, 0, C
+ModuleInsertRow=0, 0, 0, 0, C
+DeleteSelectedRows=0, 0, 0, 0, C
+VBA_DUMP=0, 0, 0, 0, C
+frmPick=0, 0, 0, 0, C, 104, 104, 1640, 849, C
+modPickers=0, 0, 0, 0, C
+modDeleteUI=0, 0, 0, 0, C
+modSheetScopedUI=0, 0, 0, 0, C
+Module4=0, 0, 0, 0, C
+modRuntime=0, 0, 0, 0, C
+ModuleMfc=0, 0, 0, 0, C
+modCellClear=0, 0, 0, 0, C
+ModulePostSave=0, 0, 0, 0, C
+
